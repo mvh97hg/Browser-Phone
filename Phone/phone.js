@@ -87,7 +87,7 @@ let SipDomain = getDbItem("SipDomain", null);           // eg: raspberrypi.local
 let SipUsername = getDbItem("SipUsername", null);       // eg: webrtc
 let SipPassword = getDbItem("SipPassword", null);       // eg: webrtc
 let SipPasswordType = getDbItem("SipPasswordType", null); // "plain" = plaintext | "ha1" = pre-hashed MD5(user:realm:pass)
-var normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
+var normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, null);
 SipPassword = normalizedSipAuth.password;
 SipPasswordType = normalizedSipAuth.type;
 
@@ -302,14 +302,12 @@ function NormalizeSipPasswordAndType(rawPassword, rawType){
 function TryAuthModeFallbackOnRegisterFailure(statusCode){
     if(authModeFallbackTried) return false;
     if(statusCode != 401 && statusCode != 403) return false;
-    if(!IsMd5Hex32(SipPassword)) return false;
 
     var nextType = (SipPasswordType === "ha1") ? "plain" : "ha1";
     authModeFallbackTried = true;
 
     console.warn("Register auth fallback:", SipPasswordType, "->", nextType);
     SipPasswordType = nextType;
-    localDB.setItem("SipPasswordType", SipPasswordType);
 
     try {
         if(userAgent && userAgent.transport && userAgent.transport._ws){
@@ -1032,7 +1030,7 @@ $(document).ready(function () {
     if(options.MaxBuddies !== undefined) MaxBuddies = options.MaxBuddies;
     if(options.MaxBuddyAge !== undefined) MaxBuddyAge = options.MaxBuddyAge;
 
-    normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
+    normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, null);
     SipPassword = normalizedSipAuth.password;
     SipPasswordType = normalizedSipAuth.type;
 
@@ -2334,7 +2332,7 @@ function CreateUserAgent() {
     normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
     SipPassword = normalizedSipAuth.password;
     SipPasswordType = normalizedSipAuth.type;
-    console.log("SIP auth mode:", SipPasswordType);
+    // console.log("SIP auth mode:", SipPasswordType);
 
     if(SipDomain==null || SipDomain=="" || SipDomain=="null" || SipDomain=="undefined") SipDomain = wssServer; // Sets globally
     var options = {
@@ -2423,15 +2421,17 @@ function CreateUserAgent() {
     // Custom Web hook
     if(typeof web_hook_on_userAgent_created !== 'undefined') web_hook_on_userAgent_created(userAgent);
 
+    var uaRef = userAgent;
+    var transportRef = userAgent.transport;
     userAgent.transport.onConnect = function(){
-        onTransportConnected();
+        onTransportConnected(uaRef, transportRef);
     }
     userAgent.transport.onDisconnect = function(error){
         if(error){
-            onTransportConnectError(error);
+            onTransportConnectError(error, transportRef, uaRef);
         }
         else {
-            onTransportDisconnected();
+            onTransportDisconnected(uaRef, transportRef);
         }
     }
 
@@ -2505,37 +2505,49 @@ function CreateUserAgent() {
 
 // Transport Events
 // ================
-function onTransportConnected(){
+function onTransportConnected(userAgentRef, transportRef){
+    var ua = userAgentRef || userAgent;
+    var transport = transportRef || (ua ? ua.transport : null);
+    if(!ua || !transport) return;
+
     console.log("Connected to Web Socket!");
     SetStatusMessage(lang.connected_to_web_socket, "fa-wifi");
 
     // Reset the ReconnectionAttempts
-    userAgent.isReRegister = false;
-    userAgent.transport.attemptingReconnection = false;
-    userAgent.transport.ReconnectionAttempts = TransportReconnectionAttempts;
+    ua.isReRegister = false;
+    transport.attemptingReconnection = false;
+    transport.ReconnectionAttempts = TransportReconnectionAttempts;
 
     // Auto start register
     window.setTimeout(function (){
         Register();
     }, 100);
 }
-function onTransportConnectError(error){
+function onTransportConnectError(error, transportRef, userAgentRef){
+    var ua = userAgentRef || userAgent;
+    var transport = transportRef || (ua ? ua.transport : null);
+
     // Transport was closed with error (this often means on the server side).
     console.warn("WebSocket Connection Failed:", error);
     SetStatusMessage(lang.web_socket_error, "fa-wifi");
 
     // Custom Web hook
-    if(typeof web_hook_on_transportError !== 'undefined') web_hook_on_transportError(userAgent.transport, userAgent);
+    if(typeof web_hook_on_transportError !== 'undefined') web_hook_on_transportError(transport, ua);
 
     // Give it a second, and try to connect again
     window.setTimeout(function(){
-        userAgent.isReRegister = false;
-        userAgent.transport.attemptingReconnection = false;
+        if(ua) ua.isReRegister = false;
+        if(transport) transport.attemptingReconnection = false;
+        if(userAgent == null || userAgent.transport == null) return;
         // Try connect again.
         ReconnectTransport();
     }, 1000);
 }
-function onTransportDisconnected(){
+function onTransportDisconnected(userAgentRef, transportRef){
+    var ua = userAgentRef || userAgent;
+    var transport = transportRef || (ua ? ua.transport : null);
+    if(!ua || !transport) return;
+
     // Gracefully Disconnected
     // Not going to connect again, this is exit code.
     console.log("Disconnected from Web Socket!");
@@ -9007,7 +9019,6 @@ function RenderMobileTopBar(tabName){
         html += "<div class=mobileTopBarInner>";
         html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
         html += "<div class=mobileTopBarActions>";
-        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
         if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
         html += "</div></div>";
     }
@@ -9015,7 +9026,6 @@ function RenderMobileTopBar(tabName){
         html += "<div class=mobileTopBarInner>";
         html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
         html += "<div class=mobileTopBarActions>";
-        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
         if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
         html += "</div></div>";
     }
@@ -9023,7 +9033,6 @@ function RenderMobileTopBar(tabName){
         html += "<div class=mobileTopBarInner>";
         html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
         html += "<div class=mobileTopBarActions>";
-        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
         html += "<button type=button class=mobileTopBtn data-action=add-contact title=\""+ lang.add_someone +"\"><i class=\"fa fa-plus\"></i></button>";
         if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
         html += "</div></div>";
@@ -9077,20 +9086,20 @@ function ShowRecentsTab(){
             var DateTime = IsToday ?
                 moment.utc(item.ItemDate.replace(" UTC", "")).local().format(DisplayTimeFormat) :
                 moment.utc(item.ItemDate.replace(" UTC", "")).local().format(DisplayDateFormat);
-            html += "<div class=recentCallItem>";
+            html += "<div class=\"recentCallItem contactCompact\">";
             html += "<div class=\"recentCallIcon "+ recentStatus.iconClass +"\"><i class=\"fa "+ recentStatus.iconSymbol +"\"></i></div>";
-            html += "<div class=recentCallInfo>";
-            html += "<div class=recentCallName style=\"user-select:text\">"+ displayName +"</div>";
-            html += "<div class=recentCallMeta style=\"user-select:text\">"+ DateTime +" &bull; "+ recentStatus.statusText +"</div>";
+            html += "<div class=\"recentCallInfo contactCompactMain\">";
+            html += "<div class=\"recentCallName contactCompactName\" style=\"user-select:text\">"+ displayName +"</div>";
+            html += "<div class=\"recentCallMeta contactCompactNumber\" style=\"user-select:text\">"+ DateTime +" &bull; "+ recentStatus.statusText +"</div>";
             html += "</div>";
-            html += "<div class=recentCallActions>";
+            html += "<div class=\"recentCallActions contactCompactActions\">";
             var callbackActionNumber = callbackNumber;
             if((!callbackActionNumber || callbackActionNumber == "") && entry.ownerIdentity){
                 var ownerBuddyForCall = FindBuddyByIdentity(entry.ownerIdentity);
                 callbackActionNumber = GetBuddyDialNumber(ownerBuddyForCall);
             }
             if(callbackActionNumber != ""){
-                html += "<button class=\"roundButtons recentCallActionCall\" title=\"G\u1ecdi l\u1ea1i\" onclick=\"DialByLine('audio', '', '"+ callbackActionNumber +"')\"><i class=\"fa fa-phone\"></i></button>";
+                html += "<button class=\"roundButtons contactCompactCall\" title=\"G\u1ecdi l\u1ea1i\" onclick=\"DialByLine('audio', '', '"+ callbackActionNumber +"')\"><i class=\"fa fa-phone\"></i></button>";
             }
             html += "<button class=\"roundButtons contactCompactMenu\" title=\""+ lang.menu +"\" onclick=\"ShowRecentQuickMenu(this, '"+ entry.ownerIdentity +"', '"+ item.CdrId +"', '"+ callbackNumber +"', "+ entry.canAddContact +")\"><i class=\"fa fa-ellipsis-v\"></i></button>";
             html += "</div>";
@@ -14566,8 +14575,6 @@ function PopupMenu(obj, menu){
     var anchorRect = anchorEl.getBoundingClientRect();
 
     menuObj = $("<ul></ul>");
-    menuObj.append("<li value=\"__close__\" class=\"popupMenuCloseItem\"><div><span class=\"fa fa-times ui-icon\"></span>Close</div></li>");
-    menuObj.append("<li><div>-</div></li>");
     if(menu && menu.items){
         $.each(menu.items, function(i, item){
             var header = (item.isHeader == true)? " class=\"ui-widget-header\"" : "";
@@ -14592,7 +14599,7 @@ function PopupMenu(obj, menu){
     // Event wireup
     menuObj.on("menuselect.popupInternal", function(event, ui){
         var id = ui.item.attr("value");
-        if(id == "__close__"){
+        if(!id){
             HidePopup();
             return false;
         }

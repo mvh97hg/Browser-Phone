@@ -1,4 +1,4 @@
-const cacheID = "v2026.03.17";
+const cacheID = "v2026.03.18-register-detect-then-fallback";
 const CacheItems = [
     "index.html",   // Special page: Loads from network
     "offline.html",   // Special page: Save to cache, but return only when offline
