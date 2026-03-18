@@ -1,19 +1,10 @@
-const cacheID = "v0";
+const cacheID = "v2026.03.17";
 const CacheItems = [
     "index.html",   // Special page: Loads from network
     "offline.html",   // Special page: Save to cache, but return only when offline
 
     "/favicon.ico",
-
-    "avatars/default.0.webp",
-    "avatars/default.1.webp",
-    "avatars/default.2.webp",
-    "avatars/default.3.webp",
-    "avatars/default.4.webp",
-    "avatars/default.5.webp",
-    "avatars/default.6.webp",
-    "avatars/default.7.webp",
-    "avatars/default.8.webp",
+    "icons/phone.svg",
 
     "wallpaper.dark.webp",
     "wallpaper.light.webp",
@@ -40,7 +31,6 @@ const CacheItems = [
     "https://dtd6jl0d42sve.cloudfront.net/lib/FabricJS/fabric-2.4.6.min.js",
     "https://dtd6jl0d42sve.cloudfront.net/lib/Moment/moment-with-locales-2.24.0.min.js",
     "https://dtd6jl0d42sve.cloudfront.net/lib/Croppie/Croppie-2.6.4/croppie.min.js",
-    "https://dtd6jl0d42sve.cloudfront.net/lib/XMPP/strophe-1.4.1.umd.min.js",
 
     "https://dtd6jl0d42sve.cloudfront.net/lib/Normalize/normalize-v8.0.1.css",
     "https://dtd6jl0d42sve.cloudfront.net/lib/fonts/font_roboto/roboto.css",
@@ -49,9 +39,7 @@ const CacheItems = [
     "https://dtd6jl0d42sve.cloudfront.net/lib/Croppie/Croppie-2.6.4/croppie.css",
 
     "phone.js",
-    "phone.css",
-    "phone.light.css",
-    "phone.dark.css"
+    "phone.css"
 
 ];
 
@@ -73,19 +61,51 @@ self.addEventListener('install', function(event){
 
 self.addEventListener('activate', function(event){
     console.log("Service Worker: Activate");
-    event.waitUntil(clients.claim());
+    event.waitUntil(caches.keys().then(function(cacheNames){
+        return Promise.all(cacheNames.map(function(cacheName){
+            if(cacheName !== cacheID){
+                console.log("Deleting old cache:", cacheName);
+                return caches.delete(cacheName);
+            }
+            return Promise.resolve();
+        }));
+    }).then(function(){
+        return clients.claim();
+    }));
 });
 
 self.addEventListener("fetch", function(event){
+    if(event.request.method !== "GET") return;
+
+    var reqUrl = new URL(event.request.url);
+    var appShellRequest = reqUrl.origin === self.location.origin &&
+        (reqUrl.pathname.endsWith("/index.html") ||
+         reqUrl.pathname.endsWith("/phone.js") ||
+         reqUrl.pathname.endsWith("/phone.css"));
+
     if(event.request.url.endsWith("index.html")){
         console.log("Special Home Page handling...", event.request.url);
         event.respondWith(loadHomePage(event.request));
+    }
+    else if(appShellRequest){
+        event.respondWith(loadFromNetworkFirst(event.request));
     }
     else {
         // Other Request
         event.respondWith(loadFromCacheFirst(event.request));
     }
 });
+
+const canCacheRequest = function(request) {
+    if(!request || !request.url) return false;
+    try {
+        var reqUrl = new URL(request.url);
+        return reqUrl.protocol === "http:" || reqUrl.protocol === "https:";
+    }
+    catch (error) {
+        return false;
+    }
+}
 
 
 const loadFromCacheFirst = async function(request) {
@@ -104,6 +124,20 @@ const loadFromCacheFirst = async function(request) {
         return responseFromNetwork;
     } 
     catch (error) {
+        return new Response("Network Error", { status: 408, statusText : "Network Error", headers: { "Content-Type": "text/plain" },});
+    }
+}
+const loadFromNetworkFirst = async function(request) {
+    try {
+        const responseFromNetwork = await fetch(request, { cache: "no-store" });
+        if(responseFromNetwork && responseFromNetwork.ok){
+            addToCache(request, responseFromNetwork.clone());
+        }
+        return responseFromNetwork;
+    }
+    catch (error) {
+        const responseFromCache = await caches.match(request);
+        if(responseFromCache) return responseFromCache;
         return new Response("Network Error", { status: 408, statusText : "Network Error", headers: { "Content-Type": "text/plain" },});
     }
 }
@@ -128,6 +162,8 @@ const loadHomePage = async function(request) {
     }
 }
 const addToCache = async function(request, response) {
+    if(!canCacheRequest(request)) return;
+    if(!response || !(response.ok || response.type === "opaque")) return;
     const cache = await caches.open(cacheID);
     await cache.put(request, response);
 }

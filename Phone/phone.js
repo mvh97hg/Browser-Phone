@@ -1,4 +1,4 @@
-/**
+﻿/**
 * ====================
 *  ☎️ Browser Phone ☎️ 
 * ====================
@@ -61,14 +61,13 @@ welcomeScreen += "</div>";
  * "en.json" is always loaded by default
  */
 let loadAlternateLang = (getDbItem("loadAlternateLang", "0") == "1"); // Enables searching and loading for the additional language packs other thAan /en.json
-const availableLang = ["he", "fr", "ja", "zh-hans", "zh", "ru", "tr", "nl", "es", "de", "pl", "pt-br"]; // Defines the language packs (.json) available in /lang/ folder
+const availableLang = ["vi", "he", "fr", "ja", "zh-hans", "zh", "ru", "tr", "nl", "es", "de", "pl", "pt-br"]; // Defines the language packs (.json) available in /lang/ folder
 
 /**
  * Image Assets
  * Note: You can specify the assets to use below in array format
  */
 let imagesDirectory = getDbItem("imagesDirectory", "");     // Directory For Image Assets eg: images/ 
-let defaultAvatars = getDbItem("defaultAvatars", "avatars/default.0.webp,avatars/default.1.webp,avatars/default.2.webp,avatars/default.3.webp,avatars/default.4.webp,avatars/default.5.webp,avatars/default.6.webp,avatars/default.7.webp,avatars/default.8.webp"); 
 let wallpaperLight = getDbItem("wallpaperLight", "wallpaper.light.webp");  // Wallpaper for Light Theme
 let wallpaperDark = getDbItem("wallpaperDark", "wallpaper.dark.webp");     // Wallpaper for Dark Theme
 
@@ -87,6 +86,10 @@ let ServerPath = getDbItem("ServerPath", null);         // eg: /ws
 let SipDomain = getDbItem("SipDomain", null);           // eg: raspberrypi.local
 let SipUsername = getDbItem("SipUsername", null);       // eg: webrtc
 let SipPassword = getDbItem("SipPassword", null);       // eg: webrtc
+let SipPasswordType = getDbItem("SipPasswordType", null); // "plain" = plaintext | "ha1" = pre-hashed MD5(user:realm:pass)
+var normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
+SipPassword = normalizedSipAuth.password;
+SipPasswordType = normalizedSipAuth.type;
 
 let SingleInstance = (getDbItem("SingleInstance", "1") == "1");      // Un-registers this account if the phone is opened in another tab/window
 
@@ -95,7 +98,7 @@ let TransportReconnectionAttempts = parseInt(getDbItem("TransportReconnectionAtt
 let TransportReconnectionTimeout = parseInt(getDbItem("TransportReconnectionTimeout", 3));       // The time in seconds to wait between WebSocket reconnection attempts.
 
 let SubscribeToYourself = (getDbItem("SubscribeToYourself", "0") == "1");              // Enable Subscribe to your own uri. (Useful to understand how other buddies see you.)
-let VoiceMailSubscribe = (getDbItem("VoiceMailSubscribe", "1") == "1");                // Enable Subscribe to voicemail
+let VoiceMailSubscribe = (getDbItem("VoiceMailSubscribe", "0") == "1");                // Enable Subscribe to voicemail
 let VoicemailDid = getDbItem("VoicemailDid", "");                                      // Number to dial for VoicemialMain()
 let SubscribeVoicemailExpires = parseInt(getDbItem("SubscribeVoicemailExpires", 300)); // Voceimail Subscription expiry time (in seconds)
 let ContactUserName = getDbItem("ContactUserName", "");                                // Optional name for contact header uri
@@ -135,6 +138,9 @@ let UiCustomAddBuddy = (getDbItem("UiCustomAddBuddy", "0") == "1");             
 let UiCustomEditBuddy = (getDbItem("UiCustomEditBuddy", "0") == "1");                       // If set to true, will only call web_hook_on_edit_buddy({})
 let UiCustomMediaSettings = (getDbItem("UiCustomMediaSettings", "0") == "1");               // If set to true, will only call web_hook_on_edit_media
 let UiCustomMessageAction = (getDbItem("UiCustomMessageAction", "0") == "1");               // If set to true, will only call web_hook_on_message_action
+let ContactRowClickMode = getDbItem("ContactRowClickMode", "call");                           // call = click contact to call | chat = open stream
+let HideSettingsButton = (getDbItem("HideSettingsButton", "0") == "1");                     // Hide settings button/menu entry points
+let HideRecordAllCallsButton = (getDbItem("HideRecordAllCallsButton", "0") == "1");         // Hide Record All Calls controls
 
 let AutoGainControl = (getDbItem("AutoGainControl", "1") == "1");        // Attempts to adjust the microphone volume to a good audio level. (OS may be better at this)
 let EchoCancellation = (getDbItem("EchoCancellation", "1") == "1");      // Attempts to remove echo over the line.
@@ -144,7 +150,7 @@ let maxFrameRate = getDbItem("FrameRate", "");                           // Sugg
 let videoHeight = getDbItem("VideoHeight", "");                          // Suggests a video height (and therefor picture quality) to your webcam.
 let MaxVideoBandwidth = parseInt(getDbItem("MaxVideoBandwidth", "2048")); // Specifies the maximum bandwidth (in Kb/s) for your outgoing video stream. e.g: 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | -1 to disable
 let videoAspectRatio = getDbItem("AspectRatio", "1.33");                  // Suggests an aspect ratio (1:1 = 1 | 4:3 = 0.75 | 16:9 = 0.5625) to your webcam.
-let NotificationsActive = (getDbItem("Notifications", "0") == "1");
+let NotificationsActive = true; // Always enabled; permission requested at startup
 
 let StreamBuffer = parseInt(getDbItem("StreamBuffer", 50));                 // The amount of rows to buffer in the Buddy Stream
 let MaxDataStoreDays = parseInt(getDbItem("MaxDataStoreDays", 0));          // Defines the maximum amount of days worth of data (calls, recordings, messages, etc) to store locally. 0=Stores all data always. >0 Trims n days back worth of data at various events where. 
@@ -158,7 +164,7 @@ let DidLength = parseInt(getDbItem("DidLength", 6));                 // DID leng
 let MaxDidLength = parseInt(getDbItem("MaxDidLength", 16));          // Maximum length of any DID number including international dialled numbers.
 let DisplayDateFormat = getDbItem("DateFormat", "YYYY-MM-DD");       // The display format for all dates. https://momentjs.com/docs/#/displaying/
 let DisplayTimeFormat = getDbItem("TimeFormat", "h:mm:ss A");        // The display format for all times. https://momentjs.com/docs/#/displaying/
-let Language = getDbItem("Language", "auto");                        // Overrides the language selector or "automatic". Must be one of availableLang[]. If not defaults to en.
+let Language = getDbItem("Language", "en");                        // Overrides the language selector or "automatic". Must be one of availableLang[]. If not defaults to en.
 
 // Buddy Sort and Filter
 let BuddySortBy = getDbItem("BuddySortBy", "activity");                      // Sorting for Buddy List display (type|extension|alphabetical|activity)
@@ -168,7 +174,7 @@ let HideAutoDeleteBuddies = (getDbItem("HideAutoDeleteBuddies", "0") == "1");   
 let BuddyShowExtenNum = (getDbItem("BuddyShowExtenNum", "0") == "1");        // Controls the Extension Number display
 
 // Permission Settings
-let EnableTextMessaging = (getDbItem("EnableTextMessaging", "1") == "1");               // Enables the Text Messaging
+let EnableTextMessaging = (getDbItem("EnableTextMessaging", "0") == "1");               // Enables the Text Messaging
 let DisableFreeDial = (getDbItem("DisableFreeDial", "0") == "1");                       // Removes the Dial icon in the profile area, users will need to add buddies in order to dial.
 let DisableBuddies = (getDbItem("DisableBuddies", "0") == "1");                         // Removes the Add Someone menu item and icon from the profile area. Buddies will still be created automatically. Please also use MaxBuddies or MaxBuddyAge
 let EnableTransfer = (getDbItem("EnableTransfer", "1") == "1");                         // Controls Transferring during a call
@@ -182,27 +188,13 @@ let EnableAccountSettings = (getDbItem("EnableAccountSettings", "1") == "1");   
 let EnableAppearanceSettings = (getDbItem("EnableAppearanceSettings", "1") == "1");     // Controls the Appearance tab in Settings
 let EnableNotificationSettings = (getDbItem("EnableNotificationSettings", "1") == "1"); // Controls the Notifications tab in Settings
 let EnableAlphanumericDial = (getDbItem("EnableAlphanumericDial", "0") == "1");         // Allows calling /[^\da-zA-Z\*\#\+\-\_\.\!\~\'\(\)]/g default is /[^\d\*\#\+]/g 
-let EnableVideoCalling = (getDbItem("EnableVideoCalling", "1") == "1");                 // Enables Video during a call
-let EnableTextExpressions = (getDbItem("EnableTextExpressions", "1") == "1");           // Enables Expressions (Emoji) glyphs when texting
-let EnableTextDictate = (getDbItem("EnableTextDictate", "1") == "1");                   // Enables Dictate (speech-to-text) when texting
+let EnableVideoCalling = (getDbItem("EnableVideoCalling", "0") == "1");                 // Enables Video during a call
+let EnableTextExpressions = (getDbItem("EnableTextExpressions", "0") == "1");           // Enables Expressions (Emoji) glyphs when texting
+let EnableTextDictate = (getDbItem("EnableTextDictate", "0") == "1");                   // Enables Dictate (speech-to-text) when texting
 let EnableRingtone = (getDbItem("EnableRingtone", "1") == "1");                         // Enables a ring tone when an inbound call comes in.  (media/Ringtone_1.mp3)
 let MaxBuddies = parseInt(getDbItem("MaxBuddies", 999));                                // Sets the Maximum number of buddies the system will accept. Older ones get deleted. (Considered when(after) adding buddies)
 let MaxBuddyAge = parseInt(getDbItem("MaxBuddyAge", 365));                              // Sets the Maximum age in days (by latest activity). Older ones get deleted. (Considered when(after) adding buddies)
 let AutoDeleteDefault = (getDbItem("AutoDeleteDefault", "1") == "1");                   // For automatically created buddies (inbound and outbound), should the buddy be set to AutoDelete.
-
-let ChatEngine = getDbItem("ChatEngine", "SIMPLE");    // Select the chat engine XMPP | SIMPLE
-
-// XMPP Settings
-let XmppServer = getDbItem("XmppServer", "");                // FQDN of XMPP server HTTP service";
-let XmppWebsocketPort = getDbItem("XmppWebsocketPort", "");  // OpenFire Default : 7443
-let XmppWebsocketPath = getDbItem("XmppWebsocketPath", "");  // OpenFire Default : /ws
-let XmppDomain = getDbItem("XmppDomain", "");                // The domain of the XMPP server
-let profileUser = getDbItem("profileUser", null);            // Username for auth with XMPP Server eg: 100
-// XMPP Tenanting
-let XmppRealm = getDbItem("XmppRealm", "");                    // To create a tenant like partition in XMPP server all users and buddies will have this realm prepended to their details.
-let XmppRealmSeparator = getDbItem("XmppRealmSeparator", "-"); // Separates the realm from the profileUser eg: abc123-100@XmppDomain
-// TODO
-let XmppChatGroupService = getDbItem("XmppChatGroupService", "conference");
 
 // TODO
 let EnableSendFiles = false;          // Enables sending of Images
@@ -229,6 +221,7 @@ let alertObj = null;
 let confirmObj = null;
 let promptObj = null;
 let menuObj = null;
+let popupAnchorEl = null;
 let HasVideoDevice = false;
 let HasAudioDevice = false;
 let HasSpeakerDevice = false;
@@ -248,6 +241,7 @@ let settingsMicrophoneSoundMeter = null;
 
 let settingsVideoStream = null;
 let settingsVideoStreamTrack = null;
+let authModeFallbackTried = false;
 
 let CallRecordingsIndexDb = null;
 let CallQosDataIndexDb = null;
@@ -263,6 +257,147 @@ function utcDateNow(){
 function getDbItem(itemIndex, defaultValue){
     if(localDB.getItem(itemIndex) != null) return localDB.getItem(itemIndex);
     return defaultValue;
+}
+window.addEventListener("unhandledrejection", function(event){
+    try {
+        var reason = String((event && event.reason) ? event.reason : "");
+        if(reason.indexOf('FN_NOT_FOUND: "siteFrame.closeSiteFrame"') > -1 ||
+           reason.indexOf('FN_NOT_FOUND: "cardFrame.closeCardFrame"') > -1 ||
+           reason.indexOf('FN_NOT_FOUND: "passkey.closePasskeyConditionalList"') > -1){
+            event.preventDefault();
+        }
+    } catch(e){}
+});
+function IsMd5Hex32(value){
+    return /^[a-f0-9]{32}$/i.test(String(value || "").trim());
+}
+function NormalizeSipPasswordAndType(rawPassword, rawType){
+    var password = String(rawPassword || "").trim();
+    var type = String(rawType || "").toLowerCase().trim();
+
+    // Hash detect must satisfy BOTH constraints:
+    // 1) exactly 32 chars, 2) only hexadecimal chars 0-9 and a-f/A-F.
+    var prefixedMd5Match = password.match(/^(?:md5|ha1)\s*[:=]\s*([a-f0-9]{32})$/i);
+    if(prefixedMd5Match){
+        password = prefixedMd5Match[1];
+    }
+
+    var isMd5Hex = IsMd5Hex32(password);
+
+    if(type === "ha1" && isMd5Hex){
+        return { password: password.toLowerCase(), type: "ha1" };
+    }
+    if(type === "plain"){
+        return { password: password, type: "plain" };
+    }
+    if(type === "ha1" && !isMd5Hex){
+        // Prevent stale/invalid type flag from breaking SIP registration.
+        return { password: password, type: "plain" };
+    }
+    if(isMd5Hex){
+        return { password: password.toLowerCase(), type: "ha1" };
+    }
+    return { password: password, type: "plain" };
+}
+function TryAuthModeFallbackOnRegisterFailure(statusCode){
+    if(authModeFallbackTried) return false;
+    if(statusCode != 401 && statusCode != 403) return false;
+    if(!IsMd5Hex32(SipPassword)) return false;
+
+    var nextType = (SipPasswordType === "ha1") ? "plain" : "ha1";
+    authModeFallbackTried = true;
+
+    console.warn("Register auth fallback:", SipPasswordType, "->", nextType);
+    SipPasswordType = nextType;
+    localDB.setItem("SipPasswordType", SipPasswordType);
+
+    try {
+        if(userAgent && userAgent.transport && userAgent.transport._ws){
+            userAgent.transport._ws.onclose = function(){};
+            userAgent.transport._ws.onerror = function(){};
+            userAgent.transport._ws.onopen = function(){};
+            userAgent.transport._ws.onmessage = function(){};
+            userAgent.transport._ws.close(3000, "Auth fallback reconnect");
+        }
+    } catch(e){}
+
+    userAgent = null;
+    window.setTimeout(function(){
+        CreateUserAgent();
+    }, 150);
+
+    return true;
+}
+function EnsureBuddyStorageKeys(){
+    var hasProfileId = (profileUserID != null && profileUserID != "" && profileUserID != "null" && profileUserID != "undefined");
+    var legacyKeys = ["null-Buddies", "undefined-Buddies", "-Buddies"];
+
+    if(hasProfileId){
+        var currentKey = profileUserID + "-Buddies";
+        if(localDB.getItem(currentKey) != null) return;
+
+        // Recover from legacy keys used before profileUserID was initialized.
+        for(var i = 0; i < legacyKeys.length; i++){
+            var oldVal = localDB.getItem(legacyKeys[i]);
+            if(oldVal != null){
+                localDB.setItem(currentKey, oldVal);
+                console.warn("Recovered buddy storage from", legacyKeys[i], "to", currentKey);
+                return;
+            }
+        }
+        return;
+    }
+
+    // If profileUserID is missing but old buddy data exists, lock a stable id now.
+    var legacyData = null;
+    for(var j = 0; j < legacyKeys.length; j++){
+        legacyData = localDB.getItem(legacyKeys[j]);
+        if(legacyData != null){
+            profileUserID = uID();
+            localDB.setItem("profileUserID", profileUserID);
+            localDB.setItem(profileUserID + "-Buddies", legacyData);
+            console.warn("Assigned new profileUserID and recovered buddy storage from", legacyKeys[j]);
+            return;
+        }
+    }
+}
+function RemoveSeedSampleStorageData(){
+    var sampleContactId = "sample-contact-v1";
+    var sampleCdrId = "sample-cdr-v1";
+
+    if(profileUserID && profileUserID != ""){
+        var buddiesKey = profileUserID + "-Buddies";
+        var buddiesJson = JSON.parse(localDB.getItem(buddiesKey));
+        if(buddiesJson && buddiesJson.DataCollection){
+            buddiesJson.DataCollection = $.grep(buddiesJson.DataCollection, function(item){
+                return !(item && item.Type == "contact" && item.cID == sampleContactId);
+            });
+            buddiesJson.TotalRows = buddiesJson.DataCollection.length;
+            localDB.setItem(buddiesKey, JSON.stringify(buddiesJson));
+        }
+    }
+
+    localDB.removeItem(sampleContactId + "-stream");
+
+    for(var k = 0; k < localDB.length; k++){
+        var storageKey = localDB.key(k);
+        if(!storageKey || storageKey.length <= 7) continue;
+        if(storageKey.substring(storageKey.length - 7) != "-stream") continue;
+
+        var stream = JSON.parse(localDB.getItem(storageKey));
+        if(stream == null || stream.DataCollection == null) continue;
+        var before = stream.DataCollection.length;
+        stream.DataCollection = $.grep(stream.DataCollection, function(item){
+            if(!item || item.ItemType != "CDR") return true;
+            return item.CdrId != sampleCdrId;
+        });
+        if(stream.DataCollection.length != before){
+            stream.TotalRows = stream.DataCollection.length;
+            localDB.setItem(storageKey, JSON.stringify(stream));
+        }
+    }
+
+    localDB.removeItem("SeedSampleDataV1");
 }
 function getAudioSrcID(){
     var id = localDB.getItem("AudioSrcId");
@@ -387,6 +522,322 @@ function MakeDataArray(defaultValue, count){
     }
     return rtnArray;
 }
+function GetUiText(primaryKey, fallbackText, secondaryKey){
+    if(typeof lang !== "object" || lang == null) return fallbackText;
+    if(primaryKey && typeof lang[primaryKey] === "string" && $.trim(lang[primaryKey]) !== "") return lang[primaryKey];
+    if(secondaryKey && typeof lang[secondaryKey] === "string" && $.trim(lang[secondaryKey]) !== "") return lang[secondaryKey];
+    return fallbackText;
+}
+function ApplyMobileLabels(){
+    $("#tab-dialpad").attr("data-label", GetUiText("mobile_tab_dialpad", "Dialpad", null));
+    $("#tab-recents").attr("data-label", GetUiText("mobile_tab_recents", "Recents", null));
+    $("#tab-contacts").attr("data-label", GetUiText("mobile_tab_contacts", "Contacts", null));
+}
+function SanitizePhoneSearch(value){
+    return ((value == null)? "" : String(value)).replace(/[^\d\*\#\+]/g, "");
+}
+function GetActiveMainTab(){
+    if($("#tab-recents").hasClass("activeTab")) return "recents";
+    if($("#tab-contacts").hasClass("activeTab")) return "contacts";
+    if($("#tab-dialpad").hasClass("activeTab")) return "dialpad";
+    return localDB.getItem("ActiveTab") || "dialpad";
+}
+function GetTabSearchStorageKey(tabName){
+    var tab = tabName || "contacts";
+    if(profileUserID && profileUserID != "") return profileUserID + "-Search-" + tab;
+    return "Search-" + tab;
+}
+function GetStoredTabSearch(tabName){
+    return SanitizePhoneSearch(localDB.getItem(GetTabSearchStorageKey(tabName)) || "");
+}
+function SetStoredTabSearch(tabName, value){
+    localDB.setItem(GetTabSearchStorageKey(tabName), SanitizePhoneSearch(value));
+}
+function HasInjectedSipConfig(){
+    return !!(SipUsername && SipUsername != "" && SipDomain && SipDomain != "" && wssServer && wssServer != "");
+}
+function IsCallFirstContactMode(){
+    return String(ContactRowClickMode || "call").toLowerCase() != "chat";
+}
+function ResolveRecentCallbackNumber(item, ownerBuddy){
+    var candidates = [];
+    var isOutbound = (item.SrcUserId == profileUserID);
+
+    if(isOutbound){
+        candidates.push(item.DstDid || "");
+        candidates.push(item.Dst || "");
+    }
+    else {
+        candidates.push(item.SrcDid || "");
+        candidates.push(item.Src || "");
+    }
+
+    // Fallbacks for CDR variants where Src/Dst may be empty or not directly dialable.
+    candidates.push(item.SrcDid || "");
+    candidates.push(item.DstDid || "");
+    candidates.push(item.Src || "");
+    candidates.push(item.Dst || "");
+    if(ownerBuddy){
+        candidates.push(ownerBuddy.ExtNo || "");
+        candidates.push(ownerBuddy.ContactNumber1 || "");
+        candidates.push(ownerBuddy.MobileNumber || "");
+    }
+
+    for(var i = 0; i < candidates.length; i++){
+        var candidate = SanitizePhoneSearch(candidates[i] || "");
+        if(candidate == "") continue;
+        if(candidate == SanitizePhoneSearch(profileUserID || "")) continue;
+        return candidate;
+    }
+
+    return "";
+}
+function SearchRecentsByNumber(filter){
+    var phoneFilter = SanitizePhoneSearch(filter);
+    var allCdrs = [];
+    var streamOwners = [];
+    for(var k = 0; k < localDB.length; k++){
+        var storageKey = localDB.key(k);
+        if(!storageKey) continue;
+        if(storageKey.length <= 7) continue;
+        if(storageKey.substring(storageKey.length - 7) == "-stream"){
+            streamOwners.push(storageKey.substring(0, storageKey.length - 7));
+        }
+    }
+
+    for(var s = 0; s < streamOwners.length; s++){
+        var ownerIdentity = streamOwners[s];
+        var ownerBuddy = FindBuddyByIdentity(ownerIdentity);
+        var stream = JSON.parse(localDB.getItem(ownerIdentity + "-stream"));
+        if(stream && stream.DataCollection){
+            $.each(stream.DataCollection, function(i, item){
+                if(item.ItemType != "CDR") return;
+
+                var callbackNumber = ResolveRecentCallbackNumber(item, ownerBuddy);
+                var isOutbound = (item.SrcUserId == profileUserID) || item.CallDirection == "outbound";
+
+                if(phoneFilter != ""){
+                    if(callbackNumber == "" || callbackNumber.indexOf(phoneFilter) == -1) return;
+                }
+
+                var contactBuddy = FindBuddyByNumber(callbackNumber);
+                if(contactBuddy && contactBuddy.type != "contact") contactBuddy = null;
+
+                var displayName = callbackNumber;
+                if(contactBuddy && contactBuddy.CallerIDName && contactBuddy.CallerIDName != ""){
+                    displayName = contactBuddy.CallerIDName;
+                }
+                else if(displayName == "" && ownerBuddy){
+                    var partyLabel = isOutbound ? (item.DstDid || item.Dst || "") : (item.SrcDid || item.Src || "");
+                    displayName = partyLabel || ownerBuddy.CallerIDName || GetBuddyDialNumber(ownerBuddy) || "";
+                }
+
+                allCdrs.push({
+                    cdr: item,
+                    ownerIdentity: ownerIdentity,
+                    callbackNumber: callbackNumber,
+                    displayName: displayName,
+                    canAddContact: (callbackNumber != "" && contactBuddy == null)
+                });
+            });
+        }
+    }
+    allCdrs.sort(function(a, b){
+        var aMo = moment.utc(a.cdr.ItemDate.replace(" UTC", ""));
+        var bMo = moment.utc(b.cdr.ItemDate.replace(" UTC", ""));
+        return aMo.isSameOrAfter(bMo, "second") ? -1 : 1;
+    });
+    return allCdrs;
+}
+function GetRecentCallStatus(cdr){
+    var isOutbound = (cdr.SrcUserId == profileUserID) || cdr.CallDirection == "outbound";
+    var billsec = parseInt(cdr.Billsec) || 0;
+    var reasonCode = parseInt(cdr.ReasonCode) || 0;
+    var reasonText = (cdr.ReasonText || "").toLowerCase();
+    var terminate = cdr.Terminate || "";
+
+    if(billsec > 0){
+        return {
+            iconClass: isOutbound ? "callOut" : "callIn",
+            iconSymbol: isOutbound ? "fa-long-arrow-up" : "fa-long-arrow-down",
+            statusText: formatShortDuration(billsec)
+        };
+    }
+
+    if(isOutbound){
+        if(terminate == "us" || reasonCode == 487 || reasonText.indexOf("cancel") > -1){
+            return {
+                iconClass: "callOut",
+                iconSymbol: "fa-long-arrow-up",
+                statusText: (lang && lang.call_cancelled) ? lang.call_cancelled : "Call Cancelled"
+            };
+        }
+        if(reasonCode == 486 || reasonCode == 603 || reasonText.indexOf("reject") > -1 || reasonText.indexOf("decline") > -1){
+            return {
+                iconClass: "callOut",
+                iconSymbol: "fa-long-arrow-up",
+                statusText: (lang && lang.call_rejected) ? lang.call_rejected : "Call Rejected"
+            };
+        }
+        return {
+            iconClass: "callOut",
+            iconSymbol: "fa-long-arrow-up",
+            statusText: "Khong nghe"
+        };
+    }
+
+    if(terminate == "them" && reasonCode == 0){
+        return {
+            iconClass: "callMissed",
+            iconSymbol: "fa-phone",
+            statusText: (lang && lang.call_cancelled) ? lang.call_cancelled : "Call Cancelled"
+        };
+    }
+
+    return {
+        iconClass: "callMissed",
+        iconSymbol: "fa-phone",
+        statusText: (lang && lang.you_missed_a_call) ? lang.you_missed_a_call : "Missed"
+    };
+}
+function GetBuddyDialNumber(buddyObj){
+    if(!buddyObj) return "";
+    if(buddyObj.ExtNo && buddyObj.ExtNo != "") return buddyObj.ExtNo;
+    if(buddyObj.ContactNumber1 && buddyObj.ContactNumber1 != "") return buddyObj.ContactNumber1;
+    if(buddyObj.MobileNumber && buddyObj.MobileNumber != "") return buddyObj.MobileNumber;
+    return "";
+}
+function BuildCallDisplayInfo(lineObj){
+    if(!lineObj) return { number: "", name: "", label: "" };
+
+    var session = lineObj.SipSession;
+    var direction = (session && session.data && session.data.calldirection) ? session.data.calldirection : "";
+    var remoteNumber = "";
+
+    if(direction == "inbound") remoteNumber = (session && session.data) ? (session.data.src || "") : "";
+    if(direction == "outbound") remoteNumber = (session && session.data) ? (session.data.dst || "") : "";
+    if((!remoteNumber || remoteNumber == "") && session && session.remoteIdentity && session.remoteIdentity.uri){
+        remoteNumber = session.remoteIdentity.uri.user || "";
+    }
+    if(!remoteNumber || remoteNumber == "") remoteNumber = lineObj.DisplayNumber || "";
+
+    var resolvedName = "";
+    var matchedBuddy = FindBuddyByNumber(remoteNumber);
+    if(matchedBuddy && matchedBuddy.CallerIDName && matchedBuddy.CallerIDName != "") resolvedName = matchedBuddy.CallerIDName;
+    else if(lineObj.BuddyObj && lineObj.BuddyObj.CallerIDName && lineObj.BuddyObj.CallerIDName != "") resolvedName = lineObj.BuddyObj.CallerIDName;
+    else if(lineObj.DisplayName && lineObj.DisplayName != "") resolvedName = lineObj.DisplayName;
+
+    var label = remoteNumber;
+    if(resolvedName && resolvedName != "" && resolvedName != remoteNumber) label = remoteNumber + " - " + resolvedName;
+
+    return { number: remoteNumber, name: resolvedName, label: label };
+}
+function RefreshLineDisplay(lineObj){
+    if(!lineObj) return;
+    var display = BuildCallDisplayInfo(lineObj);
+
+    if(display.number && display.number != ""){
+        lineObj.DisplayNumber = display.number;
+        $("#line-ui-" + lineObj.LineNumber + " .presenceText").first().text(display.number);
+    }
+    if(display.name && display.name != ""){
+        lineObj.DisplayName = display.name;
+        $("#line-ui-" + lineObj.LineNumber + " .contactNameText").first().text(display.name);
+    }
+
+    var title = (display.label && display.label != "") ? display.label : (display.number || lineObj.DisplayNumber || "");
+    $("#line-" + lineObj.LineNumber + "-AnswerCall .callingDisplayName").text(title);
+    $("#line-" + lineObj.LineNumber + "-progress .callingDisplayName").text(title);
+    $("#line-" + lineObj.LineNumber + "-AudioCall .callingDisplayName").text(title);
+
+    var subtitle = (display.name && display.name != "" && display.name != display.number) ? display.name : "";
+    var sections = ["AnswerCall", "progress", "AudioCall"];
+    for(var i = 0; i < sections.length; i++){
+        var selector = "#line-" + lineObj.LineNumber + "-" + sections[i] + " .callingDisplayNumber";
+        if(subtitle != "") $(selector).text(subtitle).show();
+        else $(selector).text("").hide();
+    }
+}
+function AttachSessionTerminationObserver(lineObj, session, sourceTag){
+    if(!lineObj || !session) return;
+    if(!session.data) session.data = {};
+    if(session.data.terminationObserverAttached === true) return;
+    session.data.terminationObserverAttached = true;
+
+    try {
+        if(session.stateChange && typeof session.stateChange.addListener === "function"){
+            session.stateChange.addListener(function(newState){
+                if(newState == SIP.SessionState.Terminated){
+                    if(session.data && session.data.teardownComplete === true) return;
+                    console.warn("Session terminated (observer):", lineObj.LineNumber, sourceTag || "unknown");
+                    if(!session.data.reasonText) session.data.reasonText = "Session Terminated";
+                    if(!session.data.reasonCode) session.data.reasonCode = 16;
+                    if(!session.data.terminateby) session.data.terminateby = "them";
+                    teardownSession(lineObj);
+                }
+            });
+        }
+    } catch(e){
+        console.warn("Failed to attach termination observer:", e);
+    }
+}
+function CopyPlainText(value){
+    var text = String(value || "").trim();
+    if(text == "") return;
+    if(navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+        navigator.clipboard.writeText(text).then(function(){
+            console.log("Copied:", text);
+        }).catch(function(){
+            console.warn("Clipboard API failed");
+        });
+        return;
+    }
+    var temp = document.createElement("textarea");
+    temp.value = text;
+    temp.setAttribute("readonly", "readonly");
+    temp.style.position = "absolute";
+    temp.style.left = "-9999px";
+    document.body.appendChild(temp);
+    temp.select();
+    try{ document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(temp);
+}
+function UpdateDialpadSettingButtons(){
+    if($("#dialpad-setting-toggles").length == 0) return;
+    $("#dialpad-toggle-auto").toggleClass("toggleOn", AutoAnswerEnabled).toggleClass("toggleOff", !AutoAnswerEnabled);
+    $("#dialpad-toggle-dnd").toggleClass("toggleOn", DoNotDisturbEnabled).toggleClass("toggleOff", !DoNotDisturbEnabled);
+    $("#dialpad-toggle-cw").toggleClass("toggleOn", CallWaitingEnabled).toggleClass("toggleOff", !CallWaitingEnabled);
+    $("#dialpad-toggle-rec").toggleClass("toggleOn", RecordAllCalls).toggleClass("toggleOff", !RecordAllCalls);
+}
+function ToggleDialpadSetting(settingName){
+    if(settingName == "auto") ToggleAutoAnswer();
+    if(settingName == "dnd") ToggleDoNoDisturb();
+    if(settingName == "cw") ToggleCallWaiting();
+    if(settingName == "rec") ToggleRecordAllCalls();
+    UpdateDialpadSettingButtons();
+}
+function SyncMobileRegLink(){
+    var isRegistered = IsSipRegistered() || $("#dereglink").is(":visible");
+    var dotClass, statusText;
+    if(isRegistered){
+        dotClass = $.trim($("#dereglink").attr("class")) || "dotOnline";
+        if(dotClass == "dotOffline") dotClass = "dotOnline";
+        if(dotClass.indexOf("dot") !== 0) dotClass = "dotOnline";
+        var rawText = $("#regStatus").text().replace(/\u00a0/g, "").trim();
+        statusText = rawText || "Online";
+    } else {
+        dotClass = "dotOffline";
+        statusText = "Offline";
+    }
+    $("#mobileRegDot").attr("class", dotClass);
+    $("#mobileRegText").text(statusText);
+}
+function BuildMobileEmptyState(iconClass, message){
+    return "<div class=mobileEmptyState><i class=\"fa " + iconClass + "\"></i><p>" + message + "</p></div>";
+}
+function SetMobilePaneEmptyState(selector, isEmpty){
+    $(selector).toggleClass("mobilePaneEmpty", !!isEmpty);
+}
 
 // Window and Document Events
 // ==========================
@@ -399,7 +850,6 @@ $(window).on("beforeunload", function(event) {
         return event.returnValue = "";
     }
     Unregister(true);
-    if(XMPP) XMPP.disconnect("");
 });
 $(window).on("resize", function() {
     UpdateUI();
@@ -481,7 +931,6 @@ $(document).ready(function () {
     if(options.loadAlternateLang !== undefined) loadAlternateLang = options.loadAlternateLang;
     if(options.profileName !== undefined) profileName = options.profileName;
     if(options.imagesDirectory !== undefined) imagesDirectory = options.imagesDirectory;
-    if(options.defaultAvatars !== undefined) defaultAvatars = options.defaultAvatars;
     if(options.wallpaperLight !== undefined) wallpaperLight = options.wallpaperLight;
     if(options.wallpaperDark !== undefined) wallpaperDark = options.wallpaperDark;
     if(options.wssServer !== undefined) wssServer = options.wssServer;
@@ -490,6 +939,7 @@ $(document).ready(function () {
     if(options.SipDomain !== undefined) SipDomain = options.SipDomain;
     if(options.SipUsername !== undefined) SipUsername = options.SipUsername;
     if(options.SipPassword !== undefined) SipPassword = options.SipPassword;
+    if(options.SipPasswordType !== undefined) SipPasswordType = options.SipPasswordType;
     if(options.SingleInstance !== undefined) SingleInstance = options.SingleInstance;
     if(options.TransportConnectionTimeout !== undefined) TransportConnectionTimeout = options.TransportConnectionTimeout;
     if(options.TransportReconnectionAttempts !== undefined) TransportReconnectionAttempts = options.TransportReconnectionAttempts;
@@ -533,6 +983,9 @@ $(document).ready(function () {
     if(options.UiCustomEditBuddy !== undefined) UiCustomEditBuddy = options.UiCustomEditBuddy;
     if(options.UiCustomMediaSettings !== undefined) UiCustomMediaSettings = options.UiCustomMediaSettings;
     if(options.UiCustomMessageAction !== undefined) UiCustomMessageAction = options.UiCustomMessageAction;
+    if(options.ContactRowClickMode !== undefined) ContactRowClickMode = options.ContactRowClickMode;
+    if(options.HideSettingsButton !== undefined) HideSettingsButton = !!options.HideSettingsButton;
+    if(options.HideRecordAllCallsButton !== undefined) HideRecordAllCallsButton = !!options.HideRecordAllCallsButton;
     if(options.AutoGainControl !== undefined) AutoGainControl = options.AutoGainControl;
     if(options.EchoCancellation !== undefined) EchoCancellation = options.EchoCancellation;
     if(options.NoiseSuppression !== undefined) NoiseSuppression = options.NoiseSuppression;
@@ -578,15 +1031,14 @@ $(document).ready(function () {
     if(options.EnableRingtone !== undefined) EnableRingtone = options.EnableRingtone;
     if(options.MaxBuddies !== undefined) MaxBuddies = options.MaxBuddies;
     if(options.MaxBuddyAge !== undefined) MaxBuddyAge = options.MaxBuddyAge;
-    if(options.ChatEngine !== undefined) ChatEngine = options.ChatEngine;
-    if(options.XmppServer !== undefined) XmppServer = options.XmppServer;
-    if(options.XmppWebsocketPort !== undefined) XmppWebsocketPort = options.XmppWebsocketPort;
-    if(options.XmppWebsocketPath !== undefined) XmppWebsocketPath = options.XmppWebsocketPath;
-    if(options.XmppDomain !== undefined) XmppDomain = options.XmppDomain;
-    if(options.profileUser !== undefined) profileUser = options.profileUser;
-    if(options.XmppRealm !== undefined) XmppRealm = options.XmppRealm;
-    if(options.XmppRealmSeparator !== undefined) XmppRealmSeparator = options.XmppRealmSeparator;
-    if(options.XmppChatGroupService !== undefined) XmppChatGroupService = options.XmppChatGroupService;
+
+    normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
+    SipPassword = normalizedSipAuth.password;
+    SipPasswordType = normalizedSipAuth.type;
+
+    // Stabilize storage keys so contact/recent data survives hard refreshes.
+    EnsureBuddyStorageKeys();
+    RemoveSeedSampleStorageData();
 
     // Single Instance Check 
     if(SingleInstance == true){
@@ -603,24 +1055,20 @@ $(document).ready(function () {
     $.getJSON(hostingPrefix + "lang/en.json", function(data){
         lang = data;
         if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(lang);
-        if(loadAlternateLang == true){
-            var userLang = GetAlternateLanguage();
-            if(userLang != ""){
-                console.log("Loading Alternate Language Pack: ", userLang);
-                $.getJSON(hostingPrefix +"lang/"+ userLang +".json", function (alt_data){
-                    if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(alt_data);
-                    lang = alt_data;
-                }).always(function() {
-                    console.log("Alternate Language Pack loaded: ", lang);
-                    InitUi();
-                });
-            }
-            else {
-                console.log("No Alternate Language Found.");
+        var userLang = GetAlternateLanguage();
+        var forceAlternateLang = (String(Language || "").toLowerCase() != "" && String(Language || "").toLowerCase() != "auto" && String(Language || "").toLowerCase() != "en");
+        if((loadAlternateLang == true || forceAlternateLang == true) && userLang != ""){
+            console.log("Loading Alternate Language Pack: ", userLang);
+            $.getJSON(hostingPrefix +"lang/"+ userLang +".json", function (alt_data){
+                if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(alt_data);
+                lang = Object.assign({}, data, alt_data);
+            }).always(function() {
+                console.log("Alternate Language Pack loaded: ", lang);
                 InitUi();
-            }
+            });
         }
         else {
+            if(userLang == "") console.log("No Alternate Language Found.");
             InitUi();
         }
     });
@@ -769,7 +1217,10 @@ function PrepareIndexDB(){
 function UpdateUI(){
     var windowWidth = $(window).outerWidth()
     var windowHeight = $(window).outerHeight();
-    if(windowWidth > UiMaxWidth){
+    var shellWidth = $("#Phone").outerWidth() || windowWidth;
+    var useNarrowLayout = shellWidth < 920 || $("#Phone").hasClass("phoneFrame250");
+
+    if(shellWidth > UiMaxWidth){
         $("#leftContentTable").css("border-left-width", "1px");
         if(selectedBuddy == null && selectedLine == null) {
             $("#leftContentTable").css("border-right-width", "1px");
@@ -789,7 +1240,7 @@ function UpdateUI(){
         $("#rightContent").css("border-right-width", "0px");
     }
 
-    if(windowWidth < 920){
+    if(useNarrowLayout){
         // Narrow Layout
 
         if(selectedBuddy == null & selectedLine == null) {
@@ -918,254 +1369,76 @@ function UpdateUI(){
 
 // UI Windows
 // ==========
-function AddSomeoneWindow(numberStr){
+function AddSomeoneWindow(numberStr, nameStr){
     CloseUpSettings();
 
     $("#myContacts").hide();
     $("#searchArea").hide();
+    $("#contactsTabHeader").hide();
+    $(".mainTab").removeClass("activeTab");
     $("#actionArea").empty();
 
-    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>"
-    
-    html += "<div border=0 class=UiSideField>";
+    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>";
 
+    html += "<div border=0 class=UiSideField>";
     html += "<div class=UiText>"+ lang.full_name +":</div>";
     html += "<div><input id=AddSomeone_Name class=UiInputText type=text placeholder='"+ lang.eg_full_name +"'></div>";
-    html += "<div><input type=checkbox id=AddSomeone_Dnd><label for=AddSomeone_Dnd>"+ lang.allow_calls_on_dnd +"</label></div>";
-
-    // Type
-    html += "<ul style=\"list-style-type:none\">";
-    html += "<li><input type=radio name=buddyType id=type_exten checked><label for=type_exten>"+ lang.basic_extension +"</label>";
-    if(ChatEngine == "XMPP"){
-        html += "<li><input type=radio name=buddyType id=type_xmpp><label for=type_xmpp>"+ lang.extension_including_xmpp +"</label>";
-    }
-    html += "<li><input type=radio name=buddyType id=type_contact><label for=type_contact>"+ lang.addressbook_contact +"</label>";
-    html += "</ul>";
-
-    html += "<div id=RowDescription>";
-    html += "<div class=UiText>"+ lang.title_description +":</div>";
-    html += "<div><input id=AddSomeone_Desc class=UiInputText type=text placeholder='"+ lang.eg_general_manager +"'></div>";
-    html += "</div>";
-
-    html += "<div id=RowExtension>";
-    html += "<div class=UiText>"+ lang.extension_number +":</div>";
-    html += "<div><input id=AddSomeone_Exten class=UiInputText type=text placeholder='"+ lang.eg_internal_subscribe_extension +"'></div>";
-    html += "<div><input type=checkbox id=AddSomeone_Subscribe><label for=AddSomeone_Subscribe>"+ lang.subscribe_to_dev_state +"</label></div>";
-    html += "<div id=RowSubscribe style=\"display:none; margin-left:30px;\">";
-    html += "<div class=UiText>"+ lang.internal_subscribe_extension +":</div>";
-    html += "<div><input id=AddSomeone_SubscribeUser class=UiInputText type=text placeholder='"+ lang.eg_internal_subscribe_extension +"'></div>";
-    html += "</div>";
-    html += "</div>";
-
-    html += "<div id=RowMobileNumber>";
-    html += "<div class=UiText>"+ lang.mobile_number +":</div>";
-    html += "<div><input id=AddSomeone_Mobile class=UiInputText type=tel placeholder='"+ lang.eg_mobile_number +"'></div>";
-    html += "</div>";
-
-    html += "<div id=RowEmail>";
-    html += "<div class=UiText>"+ lang.email +":</div>";
-    html += "<div><input id=AddSomeone_Email class=UiInputText type=email placeholder='"+ lang.eg_email +"'></div>";
-    html += "</div>";
-
-    html += "<div id=RowContact1>";
     html += "<div class=UiText>"+ lang.contact_number_1 +":</div>";
-    html += "<div><input id=AddSomeone_Num1 class=UiInputText type=text placeholder='"+ lang.eg_contact_number_1 +"'></div>";
+    html += "<div><input id=AddSomeone_Num1 class=UiInputText type=tel placeholder='"+ lang.eg_contact_number_1 +"'></div>";
+    html += "<div><input type=checkbox id=AddSomeone_Dnd><label for=AddSomeone_Dnd>"+ lang.allow_calls_on_dnd +"</label></div>";
     html += "</div>";
-
-    html += "<div id=RowContact2>";
-    html += "<div class=UiText>"+ lang.contact_number_2 +":</div>";
-    html += "<div><input id=AddSomeone_Num2 class=UiInputText type=text placeholder='"+ lang.eg_contact_number_2 +"'></div>";
-    html += "</div>";
-
-    html += "<div id=Persistance>";
-    html += "<div class=UiText>Auto Delete:</div>";
-    html += "<div><input type=checkbox id=AddSomeone_AutoDelete><label for=AddSomeone_AutoDelete>"+ lang.yes +"</label></div>";
-    html += "</div>";
-
-    html += "</div>";
-
     html += "<div class=UiWindowButtonBar id=ButtonBar></div>";
 
     $("#actionArea").html(html);
 
-    // Button Actions
     var buttons = [];
     buttons.push({
         text: lang.add,
         action: function(){
-            // Basic Validation
-            if($("#AddSomeone_Name").val() == "") return;
-            if(type == "extension" || type == "xmpp"){
-                if($("#AddSomeone_Exten").val() == "") return;
+            var name = $.trim($("#AddSomeone_Name").val());
+            var number = SanitizePhoneSearch($("#AddSomeone_Num1").val());
+            $("#AddSomeone_Num1").val(number);
+            if(name == "" || number == "") return;
+
+            if(profileUserID == null || profileUserID == "" || profileUserID == "null" || profileUserID == "undefined"){
+                profileUserID = uID();
+                localDB.setItem("profileUserID", profileUserID);
             }
 
-            var type = "extension";
-            if($("#type_exten").is(':checked')){
-                type = "extension";
-                if($("#AddSomeone_Subscribe").is(':checked') && $("#AddSomeone_SubscribeUser").val() == ""){
-                    $("#AddSomeone_SubscribeUser").val($("#AddSomeone_Exten").val())
-                }
-            } else if($("#type_xmpp").is(':checked')){
-                type = "xmpp";
-                if($("#AddSomeone_Subscribe").is(':checked') && $("#AddSomeone_SubscribeUser").val() == ""){
-                    $("#AddSomeone_SubscribeUser").val($("#AddSomeone_Exten").val())
-                }
-            } else if($("#type_contact").is(':checked')){
-                type = "contact";
-            }
-
-            // Add Contact / Extension
             var json = JSON.parse(localDB.getItem(profileUserID + "-Buddies"));
             if(json == null) json = InitUserBuddies();
 
-            var buddyObj = null;
-            if(type == "extension"){
-                // Add Extension
-                var id = uID();
-                var dateNow = utcDateNow();
-                json.DataCollection.push(
-                    {
-                        Type: "extension",
-                        LastActivity: dateNow,
-                        ExtensionNumber: $("#AddSomeone_Exten").val(),
-                        MobileNumber: $("#AddSomeone_Mobile").val(),
-                        ContactNumber1: $("#AddSomeone_Num1").val(),
-                        ContactNumber2: $("#AddSomeone_Num2").val(),
-                        uID: id,
-                        cID: null,
-                        gID: null,
-                        jid: null,
-                        DisplayName: $("#AddSomeone_Name").val(),
-                        Description: $("#AddSomeone_Desc").val(),
-                        Email: $("#AddSomeone_Email").val(),
-                        MemberCount: 0,
-                        EnableDuringDnd: $("#AddSomeone_Dnd").is(':checked'),
-                        Subscribe: $("#AddSomeone_Subscribe").is(':checked'),
-                        SubscribeUser: $("#AddSomeone_SubscribeUser").val(),
-                        AutoDelete: $("#AddSomeone_AutoDelete").is(':checked')
-                    }
-                );
-                buddyObj = new Buddy("extension", 
-                                        id, 
-                                        $("#AddSomeone_Name").val(), 
-                                        $("#AddSomeone_Exten").val(), 
-                                        $("#AddSomeone_Mobile").val(), 
-                                        $("#AddSomeone_Num1").val(), 
-                                        $("#AddSomeone_Num2").val(), 
-                                        dateNow, 
-                                        $("#AddSomeone_Desc").val(), 
-                                        $("#AddSomeone_Email").val(), 
-                                        jid, 
-                                        $("#AddSomeone_Dnd").is(':checked'), 
-                                        $("#AddSomeone_Subscribe").is(':checked'),
-                                        $("#AddSomeone_SubscribeUser").val(),
-                                        $("#AddSomeone_AutoDelete").is(':checked'));
-                
-                // Add memory object
-                AddBuddy(buddyObj, false, false, $("#AddSomeone_Subscribe").is(':checked'), true);
-            }
-            if(type == "xmpp"){
-                // Add XMPP extension
-                var id = uID();
-                var dateNow = utcDateNow();
-                var jid = $("#AddSomeone_Exten").val() +"@"+ SipDomain;
-                if(XmppRealm != "" && XmppRealmSeparator != "") jid = XmppRealm +""+ XmppRealmSeparator +""+ jid;
-                json.DataCollection.push(
-                    {
-                        Type: "xmpp", 
-                        LastActivity: dateNow,
-                        ExtensionNumber: $("#AddSomeone_Exten").val(), 
-                        MobileNumber: null,
-                        ContactNumber1: null,
-                        ContactNumber2: null,
-                        uID: id,
-                        cID: null,
-                        gID: null,
-                        jid: jid,
-                        DisplayName: $("#AddSomeone_Name").val(),
-                        Description: null,
-                        Email: null,
-                        MemberCount: 0,
-                        EnableDuringDnd: $("#AddSomeone_Dnd").is(':checked'),
-                        Subscribe: $("#AddSomeone_Subscribe").is(':checked'),
-                        SubscribeUser: $("#AddSomeone_SubscribeUser").val(),
-                        AutoDelete: $("#AddSomeone_AutoDelete").is(':checked')
-                    }
-                );
-                buddyObj = new Buddy("xmpp", 
-                                        id, 
-                                        $("#AddSomeone_Name").val(), 
-                                        $("#AddSomeone_Exten").val(), 
-                                        "", 
-                                        "", 
-                                        "", 
-                                        dateNow, 
-                                        "", 
-                                        "", 
-                                        jid, 
-                                        $("#AddSomeone_Dnd").is(':checked'), 
-                                        $("#AddSomeone_Subscribe").is(':checked'),
-                                        $("#AddSomeone_SubscribeUser").val(),
-                                        $("#AddSomeone_AutoDelete").is(':checked'));
-                
-                // XMPP add to roster
-                XmppAddBuddyToRoster(buddyObj);
+            var id = uID();
+            var dateNow = utcDateNow();
+            var allowDnd = $("#AddSomeone_Dnd").is(':checked');
 
-                // Add memory object
-                AddBuddy(buddyObj, false, false, $("#AddSomeone_Subscribe").is(':checked'), true);
-            }
-            if(type == "contact"){
-                // Add Regular Contact
-                var id = uID();
-                var dateNow = utcDateNow();
-                json.DataCollection.push(
-                    {
-                        Type: "contact", 
-                        LastActivity: dateNow,
-                        ExtensionNumber: "", 
-                        MobileNumber: $("#AddSomeone_Mobile").val(),
-                        ContactNumber1: $("#AddSomeone_Num1").val(),
-                        ContactNumber2: $("#AddSomeone_Num2").val(),
-                        uID: null,
-                        cID: id,
-                        gID: null,
-                        jid: null,
-                        DisplayName: $("#AddSomeone_Name").val(),
-                        Description: $("#AddSomeone_Desc").val(),
-                        Email: $("#AddSomeone_Email").val(),
-                        MemberCount: 0,
-                        EnableDuringDnd: $("#AddSomeone_Dnd").is(':checked'),
-                        Subscribe: false,
-                        SubscribeUser: null,
-                        AutoDelete: $("#AddSomeone_AutoDelete").is(':checked')
-                    }
-                );
-                buddyObj = new Buddy("contact", 
-                                        id, 
-                                        $("#AddSomeone_Name").val(), 
-                                        "", 
-                                        $("#AddSomeone_Mobile").val(), 
-                                        $("#AddSomeone_Num1").val(), 
-                                        $("#AddSomeone_Num2").val(), 
-                                        dateNow, 
-                                        $("#AddSomeone_Desc").val(), 
-                                        $("#AddSomeone_Email").val(), 
-                                        jid, 
-                                        $("#AddSomeone_Dnd").is(':checked'), 
-                                        false,
-                                        null,
-                                        $("#AddSomeone_AutoDelete").is(':checked'));
+            json.DataCollection.push({
+                Type: "contact",
+                LastActivity: dateNow,
+                ExtensionNumber: "",
+                MobileNumber: "",
+                ContactNumber1: number,
+                ContactNumber2: "",
+                uID: null,
+                cID: id,
+                gID: null,
+                jid: null,
+                DisplayName: name,
+                Description: "",
+                Email: "",
+                MemberCount: 0,
+                EnableDuringDnd: allowDnd,
+                Subscribe: false,
+                SubscribeUser: null,
+                AutoDelete: false
+            });
 
-                // Add memory object
-                AddBuddy(buddyObj, false, false, false, true);
-            }
+            var buddyObj = new Buddy("contact", id, name, "", "", number, "", dateNow, "", "", null, allowDnd, false, null, false);
+            AddBuddy(buddyObj, false, false, false, true);
 
-            // Save To DB
             json.TotalRows = json.DataCollection.length;
             localDB.setItem(profileUserID + "-Buddies", JSON.stringify(json));
-
             UpdateBuddyList();
-
             ShowContacts();
         }
     });
@@ -1177,55 +1450,16 @@ function AddSomeoneWindow(numberStr){
     });
     $.each(buttons, function(i,obj){
         var button = $('<button>'+ obj.text +'</button>').click(obj.action);
+        button.addClass(i === 0 ? "configPrimaryButton" : "configSecondaryButton");
         $("#ButtonBar").append(button);
     });
 
-    // Show
     $("#actionArea").show();
-    $("#AddSomeone_Name").focus();
 
-    // Do Onload
     window.setTimeout(function(){
-        $("#type_exten").change(function(){
-            if($("#type_exten").is(':checked')){
-                $("#RowDescription").show();
-                $("#RowExtension").show();
-                $("#RowMobileNumber").show();
-                $("#RowEmail").show();
-                $("#RowContact1").show();
-                $("#RowContact2").show();
-            }
-        });
-        $("#type_xmpp").change(function(){
-            if($("#type_xmpp").is(':checked')){
-                $("#RowDescription").hide();
-                $("#RowExtension").show();
-                $("#RowMobileNumber").hide();
-                $("#RowEmail").hide();
-                $("#RowContact1").hide();
-                $("#RowContact2").hide();
-            }
-        });
-        $("#type_contact").change(function(){
-            if($("#type_contact").is(':checked')){
-                $("#RowDescription").show();
-                $("#RowExtension").hide();
-                $("#RowMobileNumber").show();
-                $("#RowEmail").show();
-                $("#RowContact1").show();
-                $("#RowContact2").show();
-            }
-        });
-        $("#AddSomeone_Subscribe").change(function(){
-            if($("#AddSomeone_Subscribe").is(':checked')){
-                if($("#AddSomeone_Exten").val() != "" && $("#AddSomeone_SubscribeUser").val() == ""){
-                    $("#AddSomeone_SubscribeUser").val($("#AddSomeone_Exten").val());
-                }
-                $("#RowSubscribe").show();
-            } else {
-                $("#RowSubscribe").hide();
-            }
-        });
+        if(nameStr) $("#AddSomeone_Name").val(nameStr);
+        if(numberStr) $("#AddSomeone_Num1").val(SanitizePhoneSearch(numberStr));
+        $("#AddSomeone_Name").focus();
     }, 0);
 }
 function CreateGroupWindow(){
@@ -1277,6 +1511,47 @@ function EditBuddyWindow(buddy){
         if(typeof web_hook_on_edit_buddy !== 'undefined') {
             web_hook_on_edit_buddy(buddyJson);
         }
+        return;
+    }
+
+    if(buddyJson.Type == "contact"){
+        var contactHtml = "<div border=0 class='UiWindowField'>";
+        contactHtml += "<div class=UiText>"+ lang.full_name +":</div>";
+        contactHtml += "<div><input id=AddSomeone_Name class=UiInputText type=text placeholder='"+ lang.eg_full_name +"' value='"+ ((buddyJson.DisplayName && buddyJson.DisplayName != "null" && buddyJson.DisplayName != "undefined")? buddyJson.DisplayName : "") +"'></div>";
+        contactHtml += "<div class=UiText>"+ lang.contact_number_1 +":</div>";
+        contactHtml += "<div><input id=AddSomeone_Num1 class=UiInputText type=tel placeholder='"+ lang.eg_contact_number_1 +"' value='"+ ((buddyJson.ContactNumber1 && buddyJson.ContactNumber1 != "null" && buddyJson.ContactNumber1 != "undefined")? buddyJson.ContactNumber1 : "") +"'></div>";
+        contactHtml += "<div><input type=checkbox id=AddSomeone_Dnd "+ ((buddyJson.EnableDuringDnd == true)? "checked" : "" ) +"><label for=AddSomeone_Dnd>"+ lang.allow_calls_on_dnd +"</label></div>";
+        contactHtml += "</div>";
+
+        OpenWindow(contactHtml, lang.edit, 480, 420, false, true, lang.save, function(){
+            var name = $.trim($("#AddSomeone_Name").val());
+            var number = SanitizePhoneSearch($("#AddSomeone_Num1").val());
+            $("#AddSomeone_Num1").val(number);
+            if(name == "" || number == "") return;
+
+            buddyJson.LastActivity = utcDateNow();
+            buddyObj.lastActivity = buddyJson.LastActivity;
+            buddyJson.DisplayName = name;
+            buddyObj.CallerIDName = name;
+            buddyJson.ContactNumber1 = number;
+            buddyObj.ContactNumber1 = number;
+            buddyJson.MobileNumber = "";
+            buddyObj.MobileNumber = "";
+            buddyJson.ContactNumber2 = "";
+            buddyObj.ContactNumber2 = "";
+            buddyJson.Description = "";
+            buddyObj.Desc = "";
+            buddyJson.Email = "";
+            buddyObj.Email = "";
+            buddyJson.EnableDuringDnd = $("#AddSomeone_Dnd").is(':checked');
+            buddyObj.EnableDuringDnd = buddyJson.EnableDuringDnd;
+
+            localDB.setItem(profileUserID + "-Buddies", JSON.stringify(json));
+            UpdateBuddyList();
+            CloseWindow();
+        }, lang.cancel, function(){
+            CloseWindow();
+        }, null, null);
         return;
     }
 
@@ -1511,23 +1786,6 @@ function SetStatusWindow(){
     var windowHtml = "<div class=UiWindowField>";
     windowHtml += "<div><input type=text id=presence_text class=UiInputText maxlength=128></div>";
     windowHtml += "</div>";
-    OpenWindow(windowHtml, lang.set_status, 180, 350, false, false, "OK", function(){
-        // ["away", "chat", "dnd", "xa"] => ["Away", "Available", "Busy", "Gone"]
-
-        var presenceStr = "chat"
-        var statusStr = $("#presence_text").val();
-
-        localDB.setItem("XmppLastPresence", presenceStr);
-        localDB.setItem("XmppLastStatus", statusStr);
-
-        XmppSetMyPresence(presenceStr, statusStr);
-
-        CloseWindow();
-    }, "Cancel", function(){
-        CloseWindow();
-    }, function(){
-        $("#presence_text").val(getDbItem("XmppLastStatus", ""));
-    });
 }
 
 // Init UI
@@ -1542,7 +1800,43 @@ function InitUi(){
     var phone = $("#Phone");
     phone.empty();
     phone.attr("class", "pageContainer");
+
+    // Support both standalone webapp and embedded iframe shells.
+    var appMode = (phoneOptions && phoneOptions.AppMode) ? String(phoneOptions.AppMode).toLowerCase() : "auto";
+    var isEmbedded = (appMode == "embed") || (appMode == "auto" && window.self !== window.top);
+    if(isEmbedded){
+        HideSettingsButton = true;
+        HideRecordAllCallsButton = true;
+        if((profileUserID == null || profileUserID == "" || profileUserID == "null" || profileUserID == "undefined") && HasInjectedSipConfig()){
+            profileUserID = SipUsername;
+            localDB.setItem("profileUserID", profileUserID);
+        }
+        if((profileName == null || profileName == "" || profileName == "null" || profileName == "undefined") && SipUsername){
+            profileName = SipUsername;
+        }
+    }
+    $("body").removeClass("phoneStandaloneApp phoneEmbeddedApp");
+    phone.removeClass("phoneStandalone phoneEmbedded phoneFrame250");
+    if(isEmbedded){
+        $("body").addClass("phoneEmbeddedApp");
+        phone.addClass("phoneEmbedded");
+    } else {
+        $("body").addClass("phoneStandaloneApp");
+        phone.addClass("phoneStandalone");
+    }
+    // Fixed handset profile requested for test target size.
+    phone.addClass("phoneFrame250");
+
     phone.css("max-width", UiMaxWidth + "px");
+
+    // Auto-request browser notification permission so notifications work out of the box
+    if(NotificationsActive && "Notification" in window && Notification.permission === "default"){
+        if(checkNotificationPromise()){
+            Notification.requestPermission().then(function(p){ console.log("Notification permission:", p); });
+        } else {
+            Notification.requestPermission(function(p){ console.log("Notification permission:", p); });
+        }
+    }
 
     // Left Section
     var leftSection = $("<div/>");
@@ -1564,12 +1858,13 @@ function InitUi(){
     // Action Buttons
     leftHTML += "<span class=settingsMenu>";
     leftHTML += "<button class=roundButtons id=BtnFreeDial><i class=\"fa fa-phone\"></i></button>";
-    leftHTML += "<button class=roundButtons id=BtnAddSomeone><i class=\"fa fa-user-plus\"></i></button>";
     if(false){
          // TODO
         leftHTML += "<button id=BtnCreateGroup><i class=\"fa fa-users\"></i><i class=\"fa fa-plus\" style=\"font-size:9px\"></i></button>";
     }
-    leftHTML += "<button class=roundButtons id=SettingsMenu><i class=\"fa fa-cogs\"></i></button>";
+    if(HideSettingsButton == false){
+        leftHTML += "<button class=roundButtons id=SettingsMenu><i class=\"fa fa-cogs\"></i></button>";
+    }
     leftHTML += "</span>";  // class=settingsMenu
 
     // Display Name
@@ -1594,16 +1889,29 @@ function InitUi(){
     leftHTML += "<button class=roundButtons id=BtnFilter style=\"margin-left:5px\"><i class=\"fa fa-sliders\"></i></button>"
 
     leftHTML += "</td></tr>";
-    leftHTML += "<tr><td class=streamSection>"
-
     // Lines & Buddies
-    leftHTML += "<div id=myContacts class=\"contactArea cleanScroller\"></div>"
-    leftHTML += "<div id=actionArea style=\"display:none\" class=\"contactArea cleanScroller\"></div>"
+    leftHTML += "<tr id=contentAreaRow><td class=streamSection style=\"padding:0\">";
+    leftHTML += "<div id=mobileTopBar class=mobileTopBar></div>";
+    leftHTML += "<div id=contactsTabHeader class=contactsTabHeader>";
+    leftHTML += "<span style=\"flex:1;\">"+ GetUiText("mobile_tab_contacts", "Contacts", "addressbook_contact") +"</span>";
+    leftHTML += "</div>";
+    leftHTML += "<div id=myContacts class=\"contactArea cleanScroller\"></div>";
+    leftHTML += "<div id=actionArea style=\"display:none\" class=\"contactArea cleanScroller\"></div>";
+    leftHTML += "</td></tr>";
+
+    // Bottom Tabs
+    leftHTML += "<tr id=tabBarRow><td class=streamSection style=\"padding:0\">";
+    leftHTML += "<div id=bottomTabBar class=mainTabBar>";
+    leftHTML += "<button type=button id=tab-dialpad class=\"mainTab activeTab\" data-label=\"Dialpad\" onclick=\"ShowTab('dialpad')\"><i class=\"fa fa-th mainTabIcon\"></i></button>";
+    leftHTML += "<button type=button id=tab-recents class=mainTab data-label=\"Recents\" onclick=\"ShowTab('recents')\"><i class=\"fa fa-history mainTabIcon\"></i></button>";
+    leftHTML += "<button type=button id=tab-contacts class=mainTab data-label=\"Contacts\" onclick=\"ShowTab('contacts')\"><i class=\"fa fa-address-book mainTabIcon\"></i></button>";
+    leftHTML += "</div>";
     
     leftHTML += "</td></tr>";
     leftHTML += "</table>";
 
     leftSection.html(leftHTML);
+    ApplyMobileLabels();
     
     // Right Section
     var rightSection = $("<div/>");
@@ -1617,10 +1925,6 @@ function InitUi(){
     if(DisableFreeDial == true) {
         $("#BtnFreeDial").hide();
     }
-    if(DisableBuddies == true) {
-        $("#BtnAddSomeone").hide();
-    }
-    
     // TODO: 
     $("#BtnCreateGroup").hide(); // Not ready for this yet
 
@@ -1656,7 +1960,18 @@ function InitUi(){
     
     $("#txtFindBuddy").attr("placeholder", lang.find_someone)
     $("#txtFindBuddy").on('keyup', function(event){
-        UpdateBuddyList();
+        var activeTab = GetActiveMainTab();
+        var clean = SanitizePhoneSearch($("#txtFindBuddy").val());
+        if($("#txtFindBuddy").val() != clean) $("#txtFindBuddy").val(clean);
+        if(activeTab == "recents"){
+            SetStoredTabSearch("recents", clean);
+            ShowRecentsTab();
+            $("#searchArea").show();
+        }
+        else {
+            SetStoredTabSearch("contacts", clean);
+            UpdateBuddyList();
+        }
         $("#txtFindBuddy").focus();
     });
 
@@ -1673,16 +1988,47 @@ function InitUi(){
         }
     });
 
-    $("#BtnAddSomeone").attr("title", lang.add_someone)
-    $("#BtnAddSomeone").on('click', function(event){
-        if(UiCustomAddBuddy == true){
-            if(typeof web_hook_on_add_buddy !== 'undefined') {
-                web_hook_on_add_buddy(event);
+        $("#mobileTopBar").on('click', '.mobileTopBtn', function(event){
+            var action = $(this).attr('data-action');
+            var activeTab = GetActiveMainTab();
+            if(action == "filter"){
+                if(activeTab == "contacts") ShowSortAnfFilter();
             }
-        } else {
-            AddSomeoneWindow();
-        }
-    });
+            if(action == "search"){
+                if(activeTab == "recents"){
+                    $("#searchArea").show();
+                    $("#txtFindBuddy").val(GetStoredTabSearch("recents"));
+                    ShowRecentsTab();
+                }
+                else {
+                    if(activeTab != "contacts") ShowContacts();
+                    $("#searchArea").show();
+                    $("#txtFindBuddy").val(GetStoredTabSearch("contacts"));
+                    UpdateBuddyList();
+                }
+                $("#txtFindBuddy").focus();
+            }
+            if(action == "settings"){
+                ShowMyProfile();
+            }
+            if(action == "add-contact"){
+                if(UiCustomAddBuddy == true){
+                    if(typeof web_hook_on_add_buddy !== 'undefined') web_hook_on_add_buddy(event);
+                } else {
+                    AddSomeoneWindow();
+                }
+            }
+            if(action == "more"){
+                ShowMyProfileMenu(this);
+            }
+            if(action == "reg"){
+                if($("#dereglink").is(":visible")){
+                    Unregister();
+                } else {
+                    Register();
+                }
+            }
+        });
 
     $("#TxtVoiceMessages").on('click', function(event){
         if(VoicemailDid != ""){
@@ -1695,16 +2041,18 @@ function InitUi(){
         CreateGroupWindow();
     });
 
-    $("#SettingsMenu").attr("title", lang.configure_extension)
-    $("#SettingsMenu").on('click', function(event){
-        if(UiCustomConfigMenu == true){
-            if(typeof web_hook_on_config_menu !== 'undefined') {
-                web_hook_on_config_menu(event);
+    if($("#SettingsMenu").length > 0){
+        $("#SettingsMenu").attr("title", lang.configure_extension)
+        $("#SettingsMenu").on('click', function(event){
+            if(UiCustomConfigMenu == true){
+                if(typeof web_hook_on_config_menu !== 'undefined') {
+                    web_hook_on_config_menu(event);
+                }
+            } else {
+                ShowMyProfileMenu(this);
             }
-        } else {
-            ShowMyProfileMenu(this);
-        }
-    });
+        });
+    }
 
     // Register Buttons
     $("#reglink").on('click', Register);
@@ -1720,35 +2068,34 @@ function InitUi(){
     // Take out loading UI
     $(".loading").remove();
 
+    // Always start with dialpad screen
+    ShowTab('dialpad');
+
     UpdateUI();
 
-    // Show Welcome Screen
-    if(welcomeScreen){
+    // Show Welcome Screen (standalone only)
+    if(welcomeScreen && isEmbedded == false){
         if(localDB.getItem("WelcomeScreenAccept") != "yes"){
             OpenWindow(welcomeScreen, lang.welcome, 480, 600, true, false, lang.accept, function(){
                 localDB.setItem("WelcomeScreenAccept", "yes");
                 CloseWindow();
-                ShowMyProfile();
+                ShowTab('dialpad');
             }, null, null, null, null);
 
             return;
         }
     }
 
-    // Check if you account is created
-    if(profileUserID == null ){
-        ShowMyProfile();
-        return; // Don't load any more, after applying settings, the page must reload.
+    // Ensure a stable profile id exists so registration can proceed in embedded/provisioned mode.
+    if(profileUserID == null || profileUserID == "" || profileUserID == "null" || profileUserID == "undefined"){
+        profileUserID = uID();
+        localDB.setItem("profileUserID", profileUserID);
     }
 
     PopulateBuddyList();
 
-    // Select Last user
-    if(localDB.getItem("SelectedBuddy") != null){
-        console.log("Selecting previously selected buddy...", localDB.getItem("SelectedBuddy"));
-        SelectBuddy(localDB.getItem("SelectedBuddy"));
-        UpdateUI();
-    }
+    // Do not auto-open previously selected buddy/chat in mobile tab flow.
+    localDB.setItem("SelectedBuddy", null);
 
     PreloadAudioFiles();
 
@@ -1763,40 +2110,34 @@ function ShowMyProfileMenu(obj){
     var items = [];
     items.push({ icon: "fa fa-refresh", text: lang.refresh_registration, value: 1});
     items.push({ icon: "fa fa-wrench", text: lang.configure_extension, value: 2});
-    items.push({ icon: null, text: "-" });
-    items.push({ icon: "fa fa-user-plus", text: lang.add_someone, value: 3});
-    // items.push({ icon: "fa fa-users", text: lang.create_group, value: 4}); // TODO
     items.push({ icon : null, text: "-" });
     if(AutoAnswerEnabled == true){
-        items.push({ icon: "fa fa-phone", text: lang.auto_answer + enabledHtml, value: 5});
+        items.push({ icon: "fa fa-phone", text: lang.auto_answer + enabledHtml, value: 3});
     }
     else {
-        items.push({ icon: "fa fa-phone", text: lang.auto_answer, value: 5});
+        items.push({ icon: "fa fa-phone", text: lang.auto_answer, value: 3});
     }
     if(DoNotDisturbEnabled == true){
-        items.push({ icon: "fa fa-ban", text: lang.do_no_disturb + enabledHtml, value: 6});
+        items.push({ icon: "fa fa-ban", text: lang.do_no_disturb + enabledHtml, value: 4});
     }
     else {
-        items.push({ icon: "fa fa-ban", text: lang.do_no_disturb, value: 6});
+        items.push({ icon: "fa fa-ban", text: lang.do_no_disturb, value: 4});
     }
     if(CallWaitingEnabled == true){
-        items.push({ icon: "fa fa-volume-control-phone", text: lang.call_waiting + enabledHtml, value: 7});
+        items.push({ icon: "fa fa-volume-control-phone", text: lang.call_waiting + enabledHtml, value: 5});
     }
     else {
-        items.push({ icon: "fa fa-volume-control-phone", text: lang.call_waiting, value: 7});
+        items.push({ icon: "fa fa-volume-control-phone", text: lang.call_waiting, value: 5});
     }
-    if(RecordAllCalls == true){
-        items.push({ icon: "fa fa-dot-circle-o", text: lang.record_all_calls + enabledHtml, value: 8});
-    }
-    else {
-        items.push({ icon: "fa fa-dot-circle-o", text: lang.record_all_calls, value: 8});
+    if(HideRecordAllCallsButton == false){
+        if(RecordAllCalls == true){
+            items.push({ icon: "fa fa-dot-circle-o", text: lang.record_all_calls + enabledHtml, value: 6});
+        }
+        else {
+            items.push({ icon: "fa fa-dot-circle-o", text: lang.record_all_calls, value: 6});
+        }
     }
     
-    if(ChatEngine == "XMPP") {
-        items.push({ icon: null, text: "-" })
-        items.push({ icon: "fa fa-comments", text: lang.set_status, value: 9});
-    }
-
     var menu = {
         selectEvent : function( event, ui ) {
             var id = ui.item.attr("value");
@@ -1808,24 +2149,18 @@ function ShowMyProfileMenu(obj){
                 ShowMyProfile();
             }
             if(id == "3") {
-                AddSomeoneWindow();
-            }
-            if(id == "4") {
-                CreateGroupWindow(); // TODO
-            }
-            if(id == "5") {
                 ToggleAutoAnswer();
             }
-            if(id == "6") {
+            if(id == "4") {
                 ToggleDoNoDisturb();
             }
-            if(id == "7") {
+            if(id == "5") {
                 ToggleCallWaiting();
             }
-            if(id == "8") {
+            if(id == "6") {
                 ToggleRecordAllCalls();
             }
-            if(id == "9") {
+            if(id == "7") {
                 SetStatusWindow();
             }
 
@@ -1835,6 +2170,82 @@ function ShowMyProfileMenu(obj){
         items : items
     }
     PopupMenu(obj, menu);
+}
+function ShowContactQuickMenu(obj, buddy){
+    var items = [];
+    items.push({ icon: "fa fa-pencil", text: lang.edit, value: 1});
+    items.push({ icon: "fa fa-trash", text: lang.delete_buddy, value: 2});
+
+    var menu = {
+        selectEvent : function(event, ui){
+            var id = ui.item.attr("value");
+            HidePopup();
+            if(id == "1") EditBuddyWindow(buddy);
+            if(id == "2") RemoveBuddy(buddy);
+        },
+        createEvent : null,
+        autoFocus : true,
+        items : items
+    }
+    PopupMenu(obj, menu);
+}
+function IsSipRegistered(){
+    return !!(userAgent && typeof userAgent.isRegistered === "function" && userAgent.isRegistered() == true);
+}
+function CountOnlineExtensions(){
+    var count = 0;
+    for(var i = 0; i < Buddies.length; i++){
+        var b = Buddies[i];
+        if(b.type != "extension") continue;
+        var isOnline = (b.devState && b.devState != "dotOffline");
+        if(!isOnline && b.presence) isOnline = (b.presence != "Not online");
+        if(isOnline) count++;
+    }
+    return count;
+}
+function GetRegisteredExtension(){
+    if(SipUsername && SipUsername != "" && SipUsername != "null" && SipUsername != "undefined") return SipUsername;
+    if(profileName && profileName != "" && profileName != "null" && profileName != "undefined") return profileName;
+    return "";
+}
+function ApplyRegistrationStatusText(){
+    var onlineExt = GetRegisteredExtension();
+    if(onlineExt == ""){
+        var onlineCount = CountOnlineExtensions();
+        onlineExt = (onlineCount > 0) ? String(onlineCount) : "";
+    }
+    var onlineLabel = "Online" + ((onlineExt != "")? " ("+ onlineExt +")" : "");
+    var statusHtml = IsSipRegistered() ?
+        '<i class="fa fa-wifi" aria-hidden="true"></i> ' + onlineLabel :
+        '<i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Offline';
+    $("#regStatus").html(statusHtml);
+    SyncMobileRegLink();
+    EmitEmbedRegistrationStatus();
+}
+function EmitEmbedRegistrationStatus(){
+    try{
+        if(window.self === window.top) return;
+        var isRegistered = IsSipRegistered();
+        window.parent.postMessage({
+            type: "browser-phone-status",
+            registered: isRegistered,
+            dotClass: isRegistered ? "dotOnline" : "dotOffline",
+            text: isRegistered ? "Online" : "Offline"
+        }, "*");
+    } catch(e){
+        // Ignore postMessage failures.
+    }
+}
+function EmitEmbedPhoneEvent(type, payload){
+    try{
+        if(window.self === window.top) return;
+        window.parent.postMessage({
+            type: type,
+            payload: payload || {}
+        }, "*");
+    } catch(e){
+        // Ignore postMessage failures.
+    }
 }
 function SetStatusMessage(msg, icon, sticky, timeout){
     if(icon){
@@ -1846,46 +2257,34 @@ function SetStatusMessage(msg, icon, sticky, timeout){
     if(!sticky){
         window.clearTimeout(window.StatusHandle);
         window.StatusHandle = window.setTimeout(function(){
-            // If there is no sticky message, then use the online/offline status
-            $("#regStatus").html((window.navigator.onLine)? `<i class="fa fa-wifi" aria-hidden="true"></i> Online` : `<i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Offline`);
+            // If there is no sticky message, use SIP registration state.
+            ApplyRegistrationStatusText();
         }, (timeout)? timeout : 3000);
     }
+    SyncMobileRegLink();
+    EmitEmbedRegistrationStatus();
 }
 function ApplyThemeColor(){
     //UiThemeStyle = light | dark | system (can change at any time)
-    var cssUrl = hostingPrefix +"phone.light.css";
     var wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperLight;
 
     // Overall Theme
     if(UiThemeStyle == "system"){
         if(window.matchMedia){
             if(window.matchMedia('(prefers-color-scheme: dark)').matches){
-                cssUrl = hostingPrefix +"phone.dark.css";
                 wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperDark;
             } else {
-                cssUrl = hostingPrefix +"phone.light.css";
                 wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperLight;
             }
-        } else {
-            cssUrl = hostingPrefix +"phone.dark.css";
         }
     } else if(UiThemeStyle == "light"){
-        cssUrl = hostingPrefix +"phone.light.css";
         wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperLight;
     } else if(UiThemeStyle == "dark") {
-        cssUrl = hostingPrefix +"phone.dark.css";
         wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperDark;
     } else {
         // Defaults to light
-        cssUrl = hostingPrefix +"phone.light.css";
         wallpaperUrl = hostingPrefix +""+ imagesDirectory +""+ wallpaperLight;
     }
-    if($("#colorSchemeMode").length){
-        // Style Sheet Added
-    } else {
-        $("head").append('<link rel="stylesheet" id="colorSchemeMode" />');
-    }
-    $("#colorSchemeMode").attr("href", cssUrl);
 
     // Wallpaper
     if($("#colorSchemeModeSheet").length){
@@ -1932,6 +2331,11 @@ function PreloadAudioFiles(){
 // =================
 function CreateUserAgent() {
     console.log("Creating User Agent...");
+    normalizedSipAuth = NormalizeSipPasswordAndType(SipPassword, SipPasswordType);
+    SipPassword = normalizedSipAuth.password;
+    SipPasswordType = normalizedSipAuth.type;
+    console.log("SIP auth mode:", SipPasswordType);
+
     if(SipDomain==null || SipDomain=="" || SipDomain=="null" || SipDomain=="undefined") SipDomain = wssServer; // Sets globally
     var options = {
         logLevel : "debug",
@@ -1961,7 +2365,8 @@ function CreateUserAgent() {
         contactName: ContactUserName,
         displayName: profileName,
         authorizationUsername: SipUsername,
-        authorizationPassword: SipPassword,
+        authorizationPassword: (SipPasswordType === "ha1") ? undefined : SipPassword,
+        authorizationHa1: (SipPasswordType === "ha1") ? SipPassword : undefined,
         hackIpInContact: IpInContact,           // Asterisk should also be set to rewrite contact
         userAgentString: userAgentStr,
         autoStart: false,
@@ -1975,7 +2380,7 @@ function CreateUserAgent() {
                 ReceiveCall(sip);
             },
             onMessage: function (sip){
-                ReceiveOutOfDialogMessage(sip);
+                // Legacy out-of-dialog chat handling has been retired.
             }
         }
     }
@@ -2264,6 +2669,7 @@ function onRegistered(){
     // TODO: This check appears obsolete
 
     userAgent.registrationCompleted = true;
+    authModeFallbackTried = false;
     if(!userAgent.isReRegister) {
         console.log("Registered!");
 
@@ -2273,17 +2679,16 @@ function onRegistered(){
             $("#dereglink").attr("class", "dotDoNotDisturb");
             $("#dndStatus").html("(DND)");
         }
+        SyncMobileRegLink();
 
         // Start Subscribe Loop
         window.setTimeout(function (){
             SubscribeAll();
         }, 500);
 
-        // Output to status
-        SetStatusMessage(lang.registered);
-
-        // Start XMPP
-        if(ChatEngine == "XMPP") reconnectXmpp();
+        // Output to status then normalize to SIP online/offline display.
+        SetStatusMessage(lang.registered, null, false, 900);
+        ApplyRegistrationStatusText();
 
         userAgent.registering = false;
 
@@ -2303,11 +2708,18 @@ function onRegistered(){
  * @param {string} cause Cause message. Unused
 **/
 function onRegisterFailed(response, cause){
+    if(TryAuthModeFallbackOnRegisterFailure(cause) == true){
+        return;
+    }
+
     console.log("Registration Failed: ", response);
     SetStatusMessage(lang.registration_failed, null, true);
 
     $("#reglink").show();
     $("#dereglink").hide();
+    $("#reglink").attr("class", "dotOffline");
+    ApplyRegistrationStatusText();
+    SyncMobileRegLink();
 
     userAgent.registering = false;
 
@@ -2320,10 +2732,13 @@ function onRegisterFailed(response, cause){
 function onUnregistered(){
     if(userAgent.registrationCompleted){
         console.log("Unregistered, bye!");
-        SetStatusMessage(lang.unregistered);
+        SetStatusMessage(lang.unregistered, null, false, 600);
 
         $("#reglink").show();
         $("#dereglink").hide();
+        $("#reglink").attr("class", "dotOffline");
+        ApplyRegistrationStatusText();
+        SyncMobileRegLink();
 
         // Custom Web hook
         if(typeof web_hook_on_unregistered !== 'undefined') web_hook_on_unregistered();
@@ -2376,7 +2791,7 @@ function ReceiveCall(session) {
     // Make new contact of its not there
     if(buddyObj == null) {
 
-        var focusOnBuddy = (CurrentCalls==0);
+        var focusOnBuddy = (CurrentCalls==0 && IsCallFirstContactMode() == false);
         
         // Check for Hints in Headers
         // Buddy Create Hints: Parse any of the following Sip Headers to help create a buddy
@@ -2390,19 +2805,6 @@ function ReceiveCall(session) {
             }
             else {
                 console.warn("Hint Header X-Buddytype must either contact | extension | xmpp | group: ", sipHeaders["X-Buddytype"][0].raw);
-            }
-        }
-        var xmppJid = null;
-        // X-Xmppjid: bob@somedomain.com
-        if(buddyType == "xmpp"){
-            if(sipHeaders.hasOwnProperty("X-Xmppjid")){
-                if(sipHeaders["X-Xmppjid"][0].raw.endsWith("@"+XmppDomain)){
-                    xmppJid = sipHeaders["X-Xmppjid"][0].raw;
-                    console.log("Hint Header X-Xmppjid:", xmppJid)
-                }
-            }
-            else {
-                console.warn("Hint Header X-Xmppjid must end with @XmppDomain", sipHeaders["X-Xmppjid"][0].raw);
             }
         }
         // X-Subscribeuser: sip:1000@somedomain.com
@@ -2441,7 +2843,7 @@ function ReceiveCall(session) {
             }
         }
         
-        buddyObj = MakeBuddy(buddyType, true, focusOnBuddy, subscribeToBuddy, callerID, did, xmppJid, allowDuringDnd, subscribeUser, autoDelete, true);
+        buddyObj = MakeBuddy(buddyType, true, focusOnBuddy, subscribeToBuddy, callerID, did, null, allowDuringDnd, subscribeUser, autoDelete, false);
     }
     else {
         // Double check that the buddy has the same caller ID as the incoming call
@@ -2459,6 +2861,7 @@ function ReceiveCall(session) {
     // Create the line and add the session so we can answer or reject it.
     newLineNumber = newLineNumber + 1;
     var lineObj = new Line(newLineNumber, callerID, did, buddyObj);
+    lineObj.ReturnToTab = GetActiveMainTab();
     lineObj.SipSession = session;
     lineObj.SipSession.data = {}
     lineObj.SipSession.data.line = lineObj.LineNumber;
@@ -2490,6 +2893,21 @@ function ReceiveCall(session) {
             }
         }
     }
+    lineObj.SipSession.data.hasDtlsFingerprint = true;
+    if(lineObj.SipSession.request && lineObj.SipSession.request.body){
+        lineObj.SipSession.data.hasDtlsFingerprint = (lineObj.SipSession.request.body.indexOf("a=fingerprint:") > -1);
+        if(lineObj.SipSession.data.hasDtlsFingerprint === false){
+            console.warn("Inbound INVITE SDP is missing DTLS fingerprint; answering will fail in WebRTC.");
+        }
+    }
+
+    EmitEmbedPhoneEvent("browser-phone-call", {
+        phase: "incoming",
+        lineNumber: lineObj.LineNumber,
+        callerId: callerID,
+        did: did,
+        withVideo: !!lineObj.SipSession.data.withvideo
+    });
 
     // Session Delegates
     lineObj.SipSession.delegate = {
@@ -2506,6 +2924,7 @@ function ReceiveCall(session) {
             onSessionDescriptionHandlerCreated(lineObj, sdh, provisional, lineObj.SipSession.data.withvideo);
         }
     }
+    AttachSessionTerminationObserver(lineObj, lineObj.SipSession, "inbound");
     // incomingInviteRequestDelegate
     lineObj.SipSession.incomingInviteRequest.delegate = {
         onCancel: function(sip){
@@ -2537,6 +2956,7 @@ function ReceiveCall(session) {
 
     // Create the call HTML 
     AddLineHtml(lineObj, "inbound");
+    RefreshLineDisplay(lineObj);
     $("#line-" + lineObj.LineNumber + "-msg").html(lang.incoming_call);
     $("#line-" + lineObj.LineNumber + "-msg").show();
     $("#line-" + lineObj.LineNumber + "-timer").show();
@@ -2547,6 +2967,10 @@ function ReceiveCall(session) {
         $("#line-"+ lineObj.LineNumber +"-answer-video").hide();
     }
     $("#line-" + lineObj.LineNumber + "-AnswerCall").show();
+
+    if(CurrentCalls == 0){
+        SelectLine(lineObj.LineNumber);
+    }
 
     // Update the buddy list now so that any early rejected calls don't flash on
     UpdateBuddyList();
@@ -2641,7 +3065,7 @@ function ReceiveCall(session) {
         if (Notification.permission === "granted") {
             var noticeOptions = { 
                 body: lang.incoming_call_from +" " + callerID +" <"+ did +">", 
-                icon: getPicture(buddyObj.identity) 
+                icon: hostingPrefix + "icons/phone.svg"
             }
             var inComingCallNotification = new Notification(lang.incoming_call, noticeOptions);
             inComingCallNotification.onclick = function (event) {
@@ -2732,6 +3156,11 @@ function AnswerAudioCall(lineNumber) {
         return;
     }
     var session = lineObj.SipSession;
+    if(session && session.data && session.data.hasDtlsFingerprint === false){
+        Alert("Inbound SDP is missing DTLS fingerprint. Please enable WebRTC/DTLS-SRTP on the SIP server endpoint.");
+        RejectCall(lineObj.LineNumber, 488, "Not Acceptable Here");
+        return;
+    }
     // Stop the ringtone
     if(session.data.ringerObj){
         session.data.ringerObj.pause();
@@ -2815,6 +3244,11 @@ function AnswerVideoCall(lineNumber) {
         return;
     }
     var session = lineObj.SipSession;
+    if(session && session.data && session.data.hasDtlsFingerprint === false){
+        Alert("Inbound SDP is missing DTLS fingerprint. Please enable WebRTC/DTLS-SRTP on the SIP server endpoint.");
+        RejectCall(lineObj.LineNumber, 488, "Not Acceptable Here");
+        return;
+    }
     // Stop the ringtone
     if(session.data.ringerObj){
         session.data.ringerObj.pause();
@@ -2920,7 +3354,9 @@ function AnswerVideoCall(lineNumber) {
         teardownSession(lineObj);
     });
 }
-function RejectCall(lineNumber) {
+function RejectCall(lineNumber, statusCode, reasonPhrase) {
+    var rejectCode = statusCode || 486;
+    var rejectReason = reasonPhrase || "Busy Here";
     var lineObj = FindLineByNumber(lineNumber);
     if (lineObj == null) {
         console.warn("Unable to find line ("+ lineNumber +")");
@@ -2939,8 +3375,8 @@ function RejectCall(lineNumber) {
     }
     else {
         session.reject({ 
-            statusCode: 486, 
-            reasonPhrase: "Busy Here" 
+            statusCode: rejectCode, 
+            reasonPhrase: rejectReason 
         }).catch(function(e){
             console.warn("Problem in RejectCall(), could not reject() call", e, session);
         });
@@ -2948,8 +3384,8 @@ function RejectCall(lineNumber) {
     $("#line-" + lineObj.LineNumber + "-msg").html(lang.call_rejected);
 
     session.data.terminateby = "us";
-    session.data.reasonCode = 486;
-    session.data.reasonText = "Busy Here";
+    session.data.reasonCode = rejectCode;
+    session.data.reasonText = rejectReason;
     teardownSession(lineObj);
 }
 
@@ -2996,6 +3432,7 @@ function onInviteCancel(lineObj, response){
 function onInviteAccepted(lineObj, includeVideo, response){
     // Call in progress
     var session = lineObj.SipSession;
+    RefreshLineDisplay(lineObj);
 
     if(session.data.earlyMedia){
         session.data.earlyMedia.pause();
@@ -3017,6 +3454,11 @@ function onInviteAccepted(lineObj, includeVideo, response){
     }, 1000);
     session.isOnHold = false;
     session.data.started = true;
+    EmitEmbedPhoneEvent("browser-phone-call", {
+        phase: "connected",
+        lineNumber: lineObj.LineNumber,
+        buddyId: lineObj.BuddyObj ? lineObj.BuddyObj.identity : ""
+    });
 
     if(includeVideo){
         // Preview our stream from peer connection
@@ -3055,11 +3497,6 @@ function onInviteAccepted(lineObj, includeVideo, response){
 
     }
 
-    // Start Call Recording
-    if(RecordAllCalls || CallRecordingPolicy == "enabled") {
-        StartRecording(lineObj.LineNumber);
-    }
-
     if(includeVideo){
         // Layout for Video Call
         $("#line-"+ lineObj.LineNumber +"-progress").hide();
@@ -3088,8 +3525,6 @@ function onInviteAccepted(lineObj, includeVideo, response){
         // Call Control
         $("#line-"+ lineObj.LineNumber +"-btn-Mute").show();
         $("#line-"+ lineObj.LineNumber +"-btn-Unmute").hide();
-        $("#line-"+ lineObj.LineNumber +"-btn-start-recording").show();
-        $("#line-"+ lineObj.LineNumber +"-btn-stop-recording").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-Hold").show();
         $("#line-"+ lineObj.LineNumber +"-btn-Unhold").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-Transfer").show();
@@ -3098,10 +3533,6 @@ function onInviteAccepted(lineObj, includeVideo, response){
         $("#line-"+ lineObj.LineNumber +"-btn-CancelConference").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-ShowDtmf").show();
         $("#line-"+ lineObj.LineNumber +"-btn-settings").show();
-        $("#line-"+ lineObj.LineNumber +"-btn-ShowCallStats").show();
-        $("#line-"+ lineObj.LineNumber +"-btn-HideCallStats").hide();
-        $("#line-"+ lineObj.LineNumber +"-btn-ShowTimeline").show();
-        $("#line-"+ lineObj.LineNumber +"-btn-HideTimeline").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-present-src").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-expand").hide();
         $("#line-"+ lineObj.LineNumber +"-btn-restore").hide();
@@ -3113,9 +3544,9 @@ function onInviteAccepted(lineObj, includeVideo, response){
     UpdateBuddyList()
     updateLineScroll(lineObj.LineNumber);
 
-    // Start Audio Monitoring
-    lineObj.LocalSoundMeter = StartLocalAudioMediaMonitoring(lineObj.LineNumber, session);
-    lineObj.RemoteSoundMeter = StartRemoteAudioMediaMonitoring(lineObj.LineNumber, session);
+    // Call stats UI has been removed from call screen; skip meter/chart monitoring.
+    lineObj.LocalSoundMeter = null;
+    lineObj.RemoteSoundMeter = null;
 
     $("#line-" + lineObj.LineNumber + "-msg").html(lang.call_in_progress);
 
@@ -3225,13 +3656,17 @@ function onSessionReceivedBye(lineObj, response){
     lineObj.SipSession.data.reasonCode = 16;
     lineObj.SipSession.data.reasonText = "Normal Call clearing";
 
-    response.accept(); // Send OK
+    try {
+        response.accept(); // Send OK
+    } catch(e){
+        console.warn("Failed to accept BYE:", e);
+    }
 
     teardownSession(lineObj);
 }
 function onSessionReinvited(lineObj, response){
     // This may be used to include video streams
-    var sdp = response.body;
+    var sdp = (response && response.body) ? response.body : "";
 
     // All the possible streams will get 
     // Note, this will probably happen after the streams are added
@@ -3257,6 +3692,18 @@ function onSessionReinvited(lineObj, response){
         }
         console.log("videoChannelNames:", lineObj.SipSession.data.videoChannelNames);
         RedrawStage(lineObj.LineNumber, false);
+    }
+
+    // Important: when SessionDelegate.onInvite is set, app must accept/reject re-INVITE.
+    // If not answered, SIP dialog can stall and later BYE handling may break.
+    if(response && typeof response.accept === "function"){
+        try {
+            response.accept().catch(function(error){
+                console.warn("Failed to accept in-dialog re-INVITE:", error);
+            });
+        } catch(e){
+            console.warn("Error while accepting in-dialog re-INVITE:", e);
+        }
     }
 }
 function onSessionReceivedMessage(lineObj, response){
@@ -3516,10 +3963,15 @@ function teardownSession(lineObj) {
     var session = lineObj.SipSession;
     if(session.data.teardownComplete == true) return;
     session.data.teardownComplete = true; // Run this code only once
+    session.data.holdInProgress = false;
 
     // Call UI
     if(session.data.earlyReject != true){
         HidePopup();
+        // Lock this line immediately to avoid click-race while waiting for remove animation.
+        $("#line-ui-" + lineObj.LineNumber + " button").prop("disabled", true);
+        $("#line-" + lineObj.LineNumber + "-Transfer").hide();
+        $("#line-" + lineObj.LineNumber + "-Conference").hide();
     }
 
     // End any child calls
@@ -3581,6 +4033,16 @@ function teardownSession(lineObj) {
 
     // Add to stream
     AddCallMessage(lineObj.BuddyObj.identity, session);
+    if(GetActiveMainTab() == "recents"){
+        ShowRecentsTab();
+    }
+    EmitEmbedPhoneEvent("browser-phone-call", {
+        phase: "ended",
+        lineNumber: lineObj.LineNumber,
+        buddyId: lineObj.BuddyObj ? lineObj.BuddyObj.identity : "",
+        reasonCode: session.data.reasonCode || 0,
+        reasonText: session.data.reasonText || ""
+    });
 
     // Check if this call was missed
     if (session.data.calldirection == "inbound"){
@@ -3599,6 +4061,19 @@ function teardownSession(lineObj) {
     // Close up the UI
     window.setTimeout(function () {
         RemoveLine(lineObj);
+        if(window.ReturnToDialpadAfterCall === true && Lines.length === 0){
+            var returnTab = lineObj.ReturnToTab || window.ReturnAfterCallTab || "dialpad";
+            if(returnTab != "contacts" && returnTab != "recents" && returnTab != "dialpad") returnTab = "dialpad";
+            selectedLine = null;
+            selectedBuddy = null;
+            $(".buddySelected").prop("class", "buddy");
+            $(".streamSelected").prop("class", "stream");
+            ShowTab(returnTab);
+            localDB.setItem("ActiveTab", returnTab);
+            UpdateUI();
+            window.ReturnToDialpadAfterCall = false;
+            window.ReturnAfterCallTab = null;
+        }
     }, 1000);
 
     UpdateBuddyList();
@@ -5078,263 +5553,8 @@ function InitialiseStream(buddy){
     return JSON.parse(localDB.getItem(buddy + "-stream"));
 }
 function SendChatMessage(buddy) {
-    if (userAgent == null) return;
-    if (!userAgent.isRegistered()) return;
-
-    $("#contact-" + buddy + "-ChatMessage").focus(); // refocus on the textarea
-
-    var message = $("#contact-" + buddy + "-ChatMessage").val();
-    message = $.trim(message);
-    if(message == "") {
-        Alert(lang.alert_empty_text_message, lang.no_message);
-        return;
-    }
-    // Note: AMI has this limit, but only if you use AMI to transmit
-    // if(message.length > 755){
-    //     Alert("Asterisk has a limit on the message size (755). This message is too long, and cannot be delivered.", "Message Too Long");
-    //     return;
-    // }
-
-    var messageId = uID();
-    var buddyObj = FindBuddyByIdentity(buddy);
-
-    // Update Stream
-    var DateTime = moment.utc().format("YYYY-MM-DD HH:mm:ss UTC");
-    var currentStream = JSON.parse(localDB.getItem(buddy + "-stream"));
-    if(currentStream == null) currentStream = InitialiseStream(buddy);
-
-    // Add New Message
-    var newMessageJson = {
-        ItemId: messageId,
-        ItemType: "MSG",
-        ItemDate: DateTime,
-        SrcUserId: profileUserID,
-        Src: "\""+ profileName +"\"",
-        DstUserId: buddyObj.identity,
-        Dst: "",
-        MessageData: message
-    }
-
-    currentStream.DataCollection.push(newMessageJson);
-    currentStream.TotalRows = currentStream.DataCollection.length;
-    localDB.setItem(buddy + "-stream", JSON.stringify(currentStream));
-
-    // SIP Messages (Note, this may not work as required)
-    // ============
-    if(buddyObj.type == "extension") {
-        var chatBuddy = SIP.UserAgent.makeURI("sip:"+ buddyObj.ExtNo.replace(/#/g, "%23") + "@" + SipDomain);
-        console.log("MESSAGE: "+ chatBuddy + " (extension)");
-
-
-        var MessagerMessageOptions = {
-            requestDelegate : {
-                onAccept: function(sip){
-                    console.log("Message Accepted:", messageId);
-                    MarkMessageSent(buddyObj, messageId, true);
-                },
-                onReject: function(sip){
-                    console.warn("Message Error", sip.message.reasonPhrase);
-                    MarkMessageNotSent(buddyObj, messageId, true);
-                }
-            },
-            requestOptions : {
-                extraHeaders: [],
-            }
-        }
-        var messageObj = new SIP.Messager(userAgent, chatBuddy, message, "text/plain");
-        messageObj.message(MessagerMessageOptions).then(function(){
-            // Custom Web hook
-            if(typeof web_hook_on_message !== 'undefined') web_hook_on_message(messageObj);
-        });
-    }
-
-    // XMPP Messages
-    // =============
-    if(buddyObj.type == "xmpp"){
-        console.log("MESSAGE: "+ buddyObj.jid + " (xmpp)");
-        XmppSendMessage(buddyObj, message, messageId);
-
-        // Custom Web hook
-        if(typeof web_hook_on_message !== 'undefined') web_hook_on_message(message);
-    }
-
-    // Group Chat
-    // ==========
-    if(buddyObj.type == "group"){
-        // TODO
-    }
-
-    // Post Add Activity
-    $("#contact-" + buddy + "-ChatMessage").val("");
-    $("#contact-" + buddy + "-dictate-message").hide();
-    $("#contact-" + buddy + "-emoji-menu").hide();
-    $("#contact-" + buddy + "-ChatMessage").focus();
-
-    if(buddyObj.recognition != null){
-        buddyObj.recognition.abort();
-        buddyObj.recognition = null;
-    }
-
-    UpdateBuddyActivity(buddy);
-    RefreshStream(buddyObj);
-}
-function MarkMessageSent(buddyObj, messageId, refresh){
-    var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
-    if(currentStream != null || currentStream.DataCollection != null){
-        $.each(currentStream.DataCollection, function (i, item) {
-            if (item.ItemType == "MSG" && item.ItemId == messageId) {
-                // Found
-                item.Sent = true;
-                return false;
-            }
-        });
-        localDB.setItem(buddyObj.identity + "-stream", JSON.stringify(currentStream));
-
-        if(refresh) RefreshStream(buddyObj);
-    }
-}
-function MarkMessageNotSent(buddyObj, messageId, refresh){
-    var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
-    if(currentStream != null || currentStream.DataCollection != null){
-        $.each(currentStream.DataCollection, function (i, item) {
-            if (item.ItemType == "MSG" && item.ItemId == messageId) {
-                // Found
-                item.Sent = false;
-                return false;
-            }
-        });
-        localDB.setItem(buddyObj.identity + "-stream", JSON.stringify(currentStream));
-
-        if(refresh) RefreshStream(buddyObj);
-    }
-}
-function MarkDeliveryReceipt(buddyObj, messageId, refresh){
-    var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
-    if(currentStream != null || currentStream.DataCollection != null){
-        $.each(currentStream.DataCollection, function (i, item) {
-            if (item.ItemType == "MSG" && item.ItemId == messageId) {
-                // Found
-                item.Delivered = { state : true, eventTime: utcDateNow()};
-                return false;
-            }
-        });
-        localDB.setItem(buddyObj.identity + "-stream", JSON.stringify(currentStream));
-
-        if(refresh) RefreshStream(buddyObj);
-    }
-}
-function MarkDisplayReceipt(buddyObj, messageId, refresh){
-    var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
-    if(currentStream != null || currentStream.DataCollection != null){
-        $.each(currentStream.DataCollection, function (i, item) {
-            if (item.ItemType == "MSG" && item.ItemId == messageId) {
-                // Found
-                item.Displayed = { state : true, eventTime: utcDateNow()};
-                return false;
-            }
-        });
-        localDB.setItem(buddyObj.identity + "-stream", JSON.stringify(currentStream));
-
-        if(refresh) RefreshStream(buddyObj);
-    }
-}
-function MarkMessageRead(buddyObj, messageId){
-    var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
-    if(currentStream != null || currentStream.DataCollection != null){
-        $.each(currentStream.DataCollection, function (i, item) {
-            if (item.ItemType == "MSG" && item.ItemId == messageId) {
-                // Found
-                item.Read = { state : true, eventTime: utcDateNow()};
-                // return false; /// Mark all messages matching that id to avoid 
-                // duplicate id issue
-            }
-        });
-        localDB.setItem(buddyObj.identity + "-stream", JSON.stringify(currentStream));
-        console.log("Set message ("+ messageId +") as Read");
-    }
-}
-
-function ReceiveOutOfDialogMessage(message) {
-    var callerID = message.request.from.displayName;
-    var did = message.request.from.uri.normal.user;
-
-    // Out of dialog Message Receiver
-    var messageType = (message.request.headers["Content-Type"].length >=1)? message.request.headers["Content-Type"][0].parsed : "Unknown" ;
-    // Text Messages
-    if(messageType.indexOf("text/plain") > -1){
-        // Plain Text Messages SIP SIMPLE
-        console.log("New Incoming Message!", "\""+ callerID +"\" <"+ did +">");
-
-        if(did.length > DidLength) {
-            // Contacts cannot receive Test Messages, because they cannot reply
-            // This may change with FAX, Email, WhatsApp etc
-            console.warn("DID length greater then extensions length")
-            return;
-        }
-
-        var CurrentCalls = countSessions("0");
-
-        var buddyObj = FindBuddyByDid(did);
-        // Make new contact of its not there
-        if(buddyObj == null) {
-            var json = JSON.parse(localDB.getItem(profileUserID + "-Buddies"));
-            if(json == null) json = InitUserBuddies();
-
-            // Add Extension
-            var id = uID();
-            var dateNow = utcDateNow();
-            json.DataCollection.push({
-                Type: "extension",
-                LastActivity: dateNow,
-                ExtensionNumber: did,
-                MobileNumber: "",
-                ContactNumber1: "",
-                ContactNumber2: "",
-                uID: id,
-                cID: null,
-                gID: null,
-                jid: null,
-                DisplayName: callerID,
-                Description: "", 
-                Email: "",
-                MemberCount: 0,
-                EnableDuringDnd: false,
-                Subscribe: false
-            });
-            buddyObj = new Buddy("extension", id, callerID, did, "", "", "", dateNow, "", "", jid, false, false);
-            
-            // Add memory object
-            AddBuddy(buddyObj, true, (CurrentCalls==0), false, tue);
-
-            // Update Size: 
-            json.TotalRows = json.DataCollection.length;
-
-            // Save To DB
-            localDB.setItem(profileUserID + "-Buddies", JSON.stringify(json));
-        }
-
-        var originalMessage = message.request.body;
-        var messageId = uID();
-        var DateTime = utcDateNow();
-
-        message.accept();
-
-        AddMessageToStream(buddyObj, messageId, "MSG", originalMessage, DateTime)
-        UpdateBuddyActivity(buddyObj.identity);
-        RefreshStream(buddyObj);
-        ActivateStream(buddyObj, originalMessage);
-    }
-    // Message Summary
-    else if(messageType.indexOf("application/simple-message-summary") > -1){
-        console.warn("This message-summary is unsolicited (out-of-dialog). Consider using the SUBSCRIBE method.")
-        VoicemailNotify(message);
-    }
-    else{
-        console.warn("Unknown Out Of Dialog Message Type: ", messageType);
-        message.reject();
-    }
-    // Custom Web hook
-    if(typeof web_hook_on_message !== 'undefined') web_hook_on_message(message);
+    // Legacy chat flow removed.
+    return;
 }
 function AddMessageToStream(buddyObj, messageId, type, message, DateTime){
     var currentStream = JSON.parse(localDB.getItem(buddyObj.identity + "-stream"));
@@ -5371,10 +5591,9 @@ function ActivateStream(buddyObj, message){
         IncreaseMissedBadge(buddyObj.identity);
         if ("Notification" in window) {
             if (Notification.permission === "granted") {
-                var imageUrl = getPicture(buddyObj.identity);
                 var noticeOptions = { 
                     body: message.substring(0, 250), 
-                    icon: imageUrl 
+                    icon: hostingPrefix + "icons/phone.svg"
                 }
                 var inComingChatNotification = new Notification(lang.message_from + " : " + buddyObj.CallerIDName, noticeOptions);
                 inComingChatNotification.onclick = function (event) {
@@ -5444,16 +5663,22 @@ function AddCallMessage(buddy, session) {
     var srcCallerID = "";
     var dstId = ""
     var dstCallerID = "";
+    var srcDid = "";
+    var dstDid = "";
     if(session.data.calldirection == "inbound") {
         srcId = buddy;
         dstId = profileUserID;
         srcCallerID = session.remoteIdentity.displayName;
         dstCallerID = profileName;
+        srcDid = session.data.src || "";
+        dstDid = SipUsername || profileUserID || "";
     } else if(session.data.calldirection == "outbound") {
         srcId = profileUserID;
         dstId = buddy;
         srcCallerID = profileName;
         dstCallerID = session.data.dst;
+        srcDid = SipUsername || profileUserID || "";
+        dstDid = session.data.dst || "";
     }
 
     var callDirection = session.data.calldirection;
@@ -5469,8 +5694,10 @@ function AddCallMessage(buddy, session) {
         CallEnd: CallEnd.format("YYYY-MM-DD HH:mm:ss UTC"),
         SrcUserId: srcId,
         Src: srcCallerID,
+        SrcDid: srcDid,
         DstUserId: dstId,
         Dst: dstCallerID,
+        DstDid: dstDid,
         RingTime: (ringTime != 0)? ringTime.asSeconds() : 0,
         Billsec: (callDuration != 0)? callDuration.asSeconds() : 0,
         TotalDuration: (totalDuration != 0)? totalDuration.asSeconds() : 0,
@@ -5889,6 +6116,7 @@ function VideoCall(lineObj, dialledNumber, extraHeaders) {
             onSessionDescriptionHandlerCreated(lineObj, sdh, provisional, true);
         }
     }
+    AttachSessionTerminationObserver(lineObj, lineObj.SipSession, "outbound-video");
     var inviterOptions = {
         requestDelegate: { // OutgoingRequestDelegate
             onTrying: function(sip){
@@ -6102,6 +6330,7 @@ function AudioCall(lineObj, dialledNumber, extraHeaders) {
             onSessionDescriptionHandlerCreated(lineObj, sdh, provisional, false);
         }
     }
+    AttachSessionTerminationObserver(lineObj, lineObj.SipSession, "outbound-audio");
     var inviterOptions = {
         requestDelegate: { // OutgoingRequestDelegate
             onTrying: function(sip){
@@ -6175,6 +6404,9 @@ function countSessions(id){
     return rtn;
 }
 function StartRecording(lineNum){
+    console.warn("Call-screen recording feature has been removed.");
+    return;
+
     if(CallRecordingPolicy == "disabled") {
         console.warn("Policy Disabled: Call Recording");
         return;
@@ -6734,6 +6966,9 @@ function QuickFindBuddy(obj){
 // Call Transfer
 // =============
 function StartTransferSession(lineNum){
+    var lineObj = FindLineByNumber(lineNum);
+    if(!GuardLineAction(lineObj, "start-transfer")) return;
+
     if($("#line-"+ lineNum +"-btn-CancelConference").is(":visible")){
         CancelConference(lineNum);
         return;
@@ -6745,9 +6980,6 @@ function StartTransferSession(lineNum){
     holdSession(lineNum);
     $("#line-"+ lineNum +"-txt-FindTransferBuddy").val("");
     $("#line-"+ lineNum +"-txt-FindTransferBuddy").parent().show();
-
-    $("#line-"+ lineNum +"-session-avatar").css("width", "50px");
-    $("#line-"+ lineNum +"-session-avatar").css("height", "50px");
     RestoreCallControls(lineNum)
 
     $("#line-"+ lineNum +"-btn-blind-transfer").show();
@@ -6772,6 +7004,10 @@ function CancelTransferSession(lineNum){
         return;
     }
     var session = lineObj.SipSession;
+
+    // After successful transfer this call ends, so return to the tab used before call screen.
+    window.ReturnToDialpadAfterCall = true;
+    window.ReturnAfterCallTab = lineObj.ReturnToTab || window.ReturnAfterCallTab || "dialpad";
     if(session.data.childsession){
         console.log("Child Transfer call detected:", session.data.childsession.state);
         session.data.childsession.dispose().then(function(){
@@ -6781,9 +7017,6 @@ function CancelTransferSession(lineNum){
             // Suppress message
         });
     }
-
-    $("#line-"+ lineNum +"-session-avatar").css("width", "");
-    $("#line-"+ lineNum +"-session-avatar").css("height", "");
 
     $("#line-"+ lineNum +"-btn-Transfer").show();
     $("#line-"+ lineNum +"-btn-CancelTransfer").hide();
@@ -7216,6 +7449,9 @@ function AttendedTransfer(lineNum){
 // Conference Calls
 // ================
 function StartConferenceCall(lineNum){
+    var lineObj = FindLineByNumber(lineNum);
+    if(!GuardLineAction(lineObj, "start-conference")) return;
+
     if($("#line-"+ lineNum +"-btn-CancelTransfer").is(":visible")){
         CancelTransferSession(lineNum);
         return;
@@ -7227,9 +7463,6 @@ function StartConferenceCall(lineNum){
     holdSession(lineNum);
     $("#line-"+ lineNum +"-txt-FindConferenceBuddy").val("");
     $("#line-"+ lineNum +"-txt-FindConferenceBuddy").parent().show();
-
-    $("#line-"+ lineNum +"-session-avatar").css("width", "50px");
-    $("#line-"+ lineNum +"-session-avatar").css("height", "50px");
     RestoreCallControls(lineNum)
 
     $("#line-"+ lineNum +"-btn-conference-dial").show();
@@ -7259,9 +7492,6 @@ function CancelConference(lineNum){
             // Suppress message
         });
     }
-
-    $("#line-"+ lineNum +"-session-avatar").css("width", "");
-    $("#line-"+ lineNum +"-session-avatar").css("height", "");
 
     $("#line-"+ lineNum +"-btn-Conference").show();
     $("#line-"+ lineNum +"-btn-CancelConference").hide();
@@ -7676,49 +7906,76 @@ function cancelSession(lineNum) {
 
     $("#line-" + lineNum + "-msg").html(lang.call_cancelled);
 }
+function IsSessionActiveForUiAction(session){
+    if(!session) return false;
+    if(session.data && session.data.teardownComplete === true) return false;
+    if(typeof SIP !== "undefined" && SIP.SessionState){
+        if(session.state == SIP.SessionState.Terminated) return false;
+    }
+    return true;
+}
+function GuardLineAction(lineObj, actionName){
+    if(lineObj == null || lineObj.SipSession == null) return false;
+    if(IsSessionActiveForUiAction(lineObj.SipSession)) return true;
+
+    console.warn("Skip action on inactive session:", actionName, lineObj.LineNumber);
+    try {
+        teardownSession(lineObj);
+    } catch(e){}
+    return false;
+}
+function ApplyLocalHoldState(session, onHold){
+    if(!(session && session.sessionDescriptionHandler && session.sessionDescriptionHandler.peerConnection)) return;
+    var pc = session.sessionDescriptionHandler.peerConnection;
+    pc.getReceivers().forEach(function(RTCRtpReceiver){
+        if(RTCRtpReceiver.track) RTCRtpReceiver.track.enabled = !onHold;
+    });
+    pc.getSenders().forEach(function(RTCRtpSender){
+        if(RTCRtpSender.track && RTCRtpSender.track.kind == "audio") {
+            if(RTCRtpSender.track.IsMixedTrack == true){
+                if(session.data.AudioSourceTrack && session.data.AudioSourceTrack.kind == "audio"){
+                    session.data.AudioSourceTrack.enabled = !onHold;
+                }
+            }
+            RTCRtpSender.track.enabled = !onHold;
+        }
+        else if(RTCRtpSender.track && RTCRtpSender.track.kind == "video"){
+            RTCRtpSender.track.enabled = !onHold;
+        }
+    });
+}
 function holdSession(lineNum) {
     var lineObj = FindLineByNumber(lineNum);
-    if(lineObj == null || lineObj.SipSession == null) return;
+    if(!GuardLineAction(lineObj, "hold")) return;
     var session = lineObj.SipSession;
+    if(session.state != SIP.SessionState.Established){
+        if(session.state == SIP.SessionState.Terminated) teardownSession(lineObj);
+        return;
+    }
     if(session.isOnHold == true) {
         console.log("Call is is already on hold:", lineNum);
         return;
     }
+    if(session.data.holdInProgress === true){
+        console.log("Hold request already in progress:", lineNum);
+        return;
+    }
+
+    // Hold must use SIP re-INVITE signaling to keep dialog state aligned with PBX.
+
     console.log("Putting Call on hold:", lineNum);
+    session.data.holdInProgress = true;
     session.isOnHold = true;
 
-    var sessionDescriptionHandlerOptions = session.sessionDescriptionHandlerOptionsReInvite;
+    var sessionDescriptionHandlerOptions = session.sessionDescriptionHandlerOptionsReInvite || {};
     sessionDescriptionHandlerOptions.hold = true;
     session.sessionDescriptionHandlerOptionsReInvite = sessionDescriptionHandlerOptions;
 
     var options = {
         requestDelegate: {
             onAccept: function(){
-                if(session && session.sessionDescriptionHandler && session.sessionDescriptionHandler.peerConnection){
-                    var pc = session.sessionDescriptionHandler.peerConnection;
-                    // Stop all the inbound streams
-                    pc.getReceivers().forEach(function(RTCRtpReceiver){
-                        if (RTCRtpReceiver.track) RTCRtpReceiver.track.enabled = false;
-                    });
-                    // Stop all the outbound streams (especially useful for Conference Calls!!)
-                    pc.getSenders().forEach(function(RTCRtpSender){
-                        // Mute Audio
-                        if(RTCRtpSender.track && RTCRtpSender.track.kind == "audio") {
-                            if(RTCRtpSender.track.IsMixedTrack == true){
-                                if(session.data.AudioSourceTrack && session.data.AudioSourceTrack.kind == "audio"){
-                                    console.log("Muting Mixed Audio Track : "+ session.data.AudioSourceTrack.label);
-                                    session.data.AudioSourceTrack.enabled = false;
-                                }
-                            }
-                            console.log("Muting Audio Track : "+ RTCRtpSender.track.label);
-                            RTCRtpSender.track.enabled = false;
-                        }
-                        // Stop Video
-                        else if(RTCRtpSender.track && RTCRtpSender.track.kind == "video"){
-                            RTCRtpSender.track.enabled = false;
-                        }
-                    });
-                }
+                session.data.holdInProgress = false;
+                ApplyLocalHoldState(session, true);
                 session.isOnHold = true;
                 console.log("Call is is on hold:", lineNum);
 
@@ -7736,58 +7993,50 @@ function holdSession(lineNum) {
                 if(typeof web_hook_on_modify !== 'undefined') web_hook_on_modify("hold", session);
             },
             onReject: function(){
+                session.data.holdInProgress = false;
                 session.isOnHold = false;
                 console.warn("Failed to put the call on hold:", lineNum);
             }
         }
     };
     session.invite(options).catch(function(error){
+        session.data.holdInProgress = false;
         session.isOnHold = false;
         console.warn("Error attempting to put the call on hold:", error);
     });
 }
 function unholdSession(lineNum) {
     var lineObj = FindLineByNumber(lineNum);
-    if(lineObj == null || lineObj.SipSession == null) return;
+    if(!GuardLineAction(lineObj, "unhold")) return;
     var session = lineObj.SipSession;
+    if(session.state != SIP.SessionState.Established){
+        if(session.state == SIP.SessionState.Terminated) teardownSession(lineObj);
+        return;
+    }
     if(session.isOnHold == false) {
         console.log("Call is already off hold:", lineNum);
         return;
     }
+    if(session.data.holdInProgress === true){
+        console.log("Hold request already in progress:", lineNum);
+        return;
+    }
+
+    // Unhold must use SIP re-INVITE signaling to keep dialog state aligned with PBX.
+
     console.log("Taking call off hold:", lineNum);
+    session.data.holdInProgress = true;
     session.isOnHold = false;
 
-    var sessionDescriptionHandlerOptions = session.sessionDescriptionHandlerOptionsReInvite;
+    var sessionDescriptionHandlerOptions = session.sessionDescriptionHandlerOptionsReInvite || {};
     sessionDescriptionHandlerOptions.hold = false;
     session.sessionDescriptionHandlerOptionsReInvite = sessionDescriptionHandlerOptions;
 
     var options = {
         requestDelegate: {
             onAccept: function(){
-                if(session && session.sessionDescriptionHandler && session.sessionDescriptionHandler.peerConnection){
-                    var pc = session.sessionDescriptionHandler.peerConnection;
-                    // Restore all the inbound streams
-                    pc.getReceivers().forEach(function(RTCRtpReceiver){
-                        if (RTCRtpReceiver.track) RTCRtpReceiver.track.enabled = true;
-                    });
-                    // Restore all the outbound streams
-                    pc.getSenders().forEach(function(RTCRtpSender){
-                        // Unmute Audio
-                        if(RTCRtpSender.track && RTCRtpSender.track.kind == "audio") {
-                            if(RTCRtpSender.track.IsMixedTrack == true){
-                                if(session.data.AudioSourceTrack && session.data.AudioSourceTrack.kind == "audio"){
-                                    console.log("Unmuting Mixed Audio Track : "+ session.data.AudioSourceTrack.label);
-                                    session.data.AudioSourceTrack.enabled = true;
-                                }
-                            }
-                            console.log("Unmuting Audio Track : "+ RTCRtpSender.track.label);
-                            RTCRtpSender.track.enabled = true;
-                        }
-                        else if(RTCRtpSender.track && RTCRtpSender.track.kind == "video") {
-                            RTCRtpSender.track.enabled = true;
-                        }
-                    });
-                }
+                session.data.holdInProgress = false;
+                ApplyLocalHoldState(session, false);
                 session.isOnHold = false;
                 console.log("Call is off hold:", lineNum);
 
@@ -7805,24 +8054,27 @@ function unholdSession(lineNum) {
                 if(typeof web_hook_on_modify !== 'undefined') web_hook_on_modify("unhold", session);
             },
             onReject: function(){
+                session.data.holdInProgress = false;
                 session.isOnHold = true;
                 console.warn("Failed to put the call on hold", lineNum);
             }
         }
     };
     session.invite(options).catch(function(error){
+        session.data.holdInProgress = false;
         session.isOnHold = true;
         console.warn("Error attempting to take to call off hold", error);
     });
 }
 function MuteSession(lineNum){
     var lineObj = FindLineByNumber(lineNum);
-    if(lineObj == null || lineObj.SipSession == null) return;
+    if(!GuardLineAction(lineObj, "mute")) return;
 
     $("#line-"+ lineNum +"-btn-Unmute").show();
     $("#line-"+ lineNum +"-btn-Mute").hide();
 
     var session = lineObj.SipSession;
+    if(!session.sessionDescriptionHandler || !session.sessionDescriptionHandler.peerConnection) return;
     var pc = session.sessionDescriptionHandler.peerConnection;
     pc.getSenders().forEach(function (RTCRtpSender) {
         if(RTCRtpSender.track && RTCRtpSender.track.kind == "audio") {
@@ -7850,12 +8102,13 @@ function MuteSession(lineNum){
 }
 function UnmuteSession(lineNum){
     var lineObj = FindLineByNumber(lineNum);
-    if(lineObj == null || lineObj.SipSession == null) return;
+    if(!GuardLineAction(lineObj, "unmute")) return;
 
     $("#line-"+ lineNum +"-btn-Unmute").hide();
     $("#line-"+ lineNum +"-btn-Mute").show();
 
     var session = lineObj.SipSession;
+    if(!session.sessionDescriptionHandler || !session.sessionDescriptionHandler.peerConnection) return;
     var pc = session.sessionDescriptionHandler.peerConnection;
     pc.getSenders().forEach(function (RTCRtpSender) {
         if(RTCRtpSender.track && RTCRtpSender.track.kind == "audio") {
@@ -8463,72 +8716,25 @@ function ShowPresentMenu(obj, lineNum){
 }
 
 function ShowCallTimeline(lineNum){
-    console.log("Show Timeline");
-    HidePopup();
-    RestoreCallControls(lineNum)
-
-    if($("#line-"+ lineNum +"-AudioStats").is(":visible")){
-        // The AudioStats is open, they can't take the same space
-        HideCallStats(lineNum)
-    }
-
-    $("#line-"+ lineNum +"-AudioOrVideoCall").hide();
-    $("#line-"+ lineNum +"-CallDetails").show();
-    
-    $("#line-"+ lineNum +"-btn-ShowTimeline").hide();
-    $("#line-"+ lineNum +"-btn-HideTimeline").show();
+    return;
 }
 function HideCallTimeline(lineNum){
-    console.log("Hide Timeline");
-    HidePopup();
-
-    $("#line-"+ lineNum +"-CallDetails").hide();
-    $("#line-"+ lineNum +"-AudioOrVideoCall").show();
-
-    $("#line-"+ lineNum +"-btn-ShowTimeline").show();
-    $("#line-"+ lineNum +"-btn-HideTimeline").hide();
+    return;
 }
 function ShowCallStats(lineNum){
-    console.log("Show Call Stats");
-    HidePopup();
-    RestoreCallControls(lineNum)
-
-    if($("#line-"+ lineNum +"-CallDetails").is(":visible")){
-        // The Timeline is open, they can't take the same space
-        HideCallTimeline(lineNum)
-    }
-
-    $("#line-"+ lineNum +"-AudioOrVideoCall").hide();
-    $("#line-"+ lineNum +"-AudioStats").show();
-
-    $("#line-"+ lineNum +"-btn-ShowCallStats").hide();
-    $("#line-"+ lineNum +"-btn-HideCallStats").show();
+    return;
 }
 function HideCallStats(lineNum){
-    console.log("Hide Call Stats");
-
-    HidePopup();
-    $("#line-"+ lineNum +"-AudioOrVideoCall").show();
-    $("#line-"+ lineNum +"-AudioStats").hide();
-
-    $("#line-"+ lineNum +"-btn-ShowCallStats").show();
-    $("#line-"+ lineNum +"-btn-HideCallStats").hide();
+    return;
 }
 function ToggleMoreButtons(lineNum){
-    if($("#line-"+ lineNum +"-btn-more").is(":visible")){
-        // The more buttons are showing, drop them down
-        RestoreCallControls(lineNum);
-    } else {
-        ExpandCallControls(lineNum);
-    }
+    return;
 }
 function ExpandCallControls(lineNum){
-    $("#line-"+ lineNum +"-btn-more").show(200);
-    $("#line-"+ lineNum +"-btn-ControlToggle").html('<i class=\"fa fa-chevron-down\"></i>');
+    $("#line-"+ lineNum +"-btn-more").show();
 }
 function RestoreCallControls(lineNum){
-    $("#line-"+ lineNum +"-btn-more").hide(200);
-    $("#line-"+ lineNum +"-btn-ControlToggle").html('<i class=\"fa fa-chevron-up\"></i>');
+    $("#line-"+ lineNum +"-btn-more").show();
 }
 function ExpandVideoArea(lineNum){
     $("#line-" + lineNum + "-call-fullscreen").prop("class","streamSection highlightSection FullScreenVideo");
@@ -8570,15 +8776,24 @@ var Line = function(lineNumber, displayName, displayNumber, buddyObj){
     this.RemoteSoundMeter = null;
 }
 function ShowDial(){
+    $(".mainTab").removeClass("activeTab");
+    $("#tab-dialpad").addClass("activeTab");
+    RenderMobileTopBar("dialpad");
+    $("#contactsTabHeader").hide();
+
     CloseUpSettings();
 
     $("#myContacts").hide();
     $("#searchArea").hide();
+    $("#leftContent").addClass("dialpadMode");
+    $("#actionArea").addClass("dialpadMode");
+    $("#myContacts").removeClass("dialpadMode");
     $("#actionArea").empty();
 
-    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>"
-    html += "<div style=\"text-align:center; margin-top:15px\"><input id=dialText class=dialTextInput oninput=\"handleDialInput(this, event)\" onkeydown=\"dialOnkeydown(event, this)\" style=\"width:170px; height:32px\"><button id=dialDeleteKey class=roundButtons onclick=\"KeyPress('del')\">⌫</button></div>";
-    html += "<table cellspacing=10 cellpadding=0 style=\"margin-left:auto; margin-right: auto\">";
+    var html = "";
+    html += "<div class=dialScreenMobile>";
+    html += "<div class=dialInputRow><input id=dialText class=dialTextInput oninput=\"handleDialInput(this, event)\" onkeydown=\"dialOnkeydown(event, this)\" style=\"width:170px; height:32px\"><button id=dialDeleteKey class=roundButtons onclick=\"KeyPress('del')\">⌫</button></div>";
+    html += "<table class=dialPadGrid cellspacing=8 cellpadding=0>";
     html += "<tr><td><button class=dialButtons onclick=\"KeyPress('1')\"><div>1</div><span>&nbsp;</span></button></td>"
     html += "<td><button class=dialButtons onclick=\"KeyPress('2')\"><div>2</div><span>ABC</span></button></td>"
     html += "<td><button class=dialButtons onclick=\"KeyPress('3')\"><div>3</div><span>DEF</span></button></td></tr>";
@@ -8592,16 +8807,26 @@ function ShowDial(){
     html += "<td><button class=dialButtons onclick=\"KeyPress('0')\">0</button></td>"
     html += "<td><button class=dialButtons onclick=\"KeyPress('#')\">#</button></td></tr>";
     html += "</table>";
-    html += "<div style=\"text-align: center; margin-bottom:15px\">";
+    html += "<div class=dialActionsRow>";
     html += "<button class=\"dialButtons dialButtonsDial\" id=dialAudio title=\""+ lang.audio_call  +"\" onclick=\"DialByLine('audio')\"><i class=\"fa fa-phone\"></i></button>";
     if(EnableVideoCalling == true){
-        html += "<button class=\"dialButtons dialButtonsDial\" id=dialVideo style=\"margin-left:20px\" title=\""+ lang.video_call +"\" onclick=\"DialByLine('video')\"><i class=\"fa fa-video-camera\"></i></button>";
+        html += "<button class=\"dialButtons dialButtonsDial\" id=dialVideo style=\"margin-left:12px\" title=\""+ lang.video_call +"\" onclick=\"DialByLine('video')\"><i class=\"fa fa-video-camera\"></i></button>";
     }
+    html += "</div>";
+    html += "<div id=dialpad-setting-toggles class=dialpadSettingToggles>";
+    html += "<button id=dialpad-toggle-auto class=\"roundButtons dialpadToggleBtn "+ (AutoAnswerEnabled? "toggleOn" : "toggleOff") +"\" title=\""+ lang.auto_answer +"\" onclick=\"ToggleDialpadSetting('auto')\"><i class=\"fa fa-phone\"></i></button>";
+    html += "<button id=dialpad-toggle-dnd class=\"roundButtons dialpadToggleBtn "+ (DoNotDisturbEnabled? "toggleOn" : "toggleOff") +"\" title=\""+ lang.do_no_disturb +"\" onclick=\"ToggleDialpadSetting('dnd')\"><i class=\"fa fa-ban\"></i></button>";
+    html += "<button id=dialpad-toggle-cw class=\"roundButtons dialpadToggleBtn "+ (CallWaitingEnabled? "toggleOn" : "toggleOff") +"\" title=\""+ lang.call_waiting +"\" onclick=\"ToggleDialpadSetting('cw')\"><i class=\"fa fa-volume-control-phone\"></i></button>";
+    if(HideRecordAllCallsButton == false){
+        html += "<button id=dialpad-toggle-rec class=\"roundButtons dialpadToggleBtn "+ (RecordAllCalls? "toggleOn" : "toggleOff") +"\" title=\""+ lang.record_all_calls +"\" onclick=\"ToggleDialpadSetting('rec')\"><i class=\"fa fa-dot-circle-o\"></i></button>";
+    }
+    html += "</div>";
     html += "</div>";
     $("#actionArea").html(html);
     $("#dialDeleteKey").hide();
     $("#actionArea").show();
     $("#dialText").focus();
+    UpdateDialpadSettingButtons();
 }
 function handleDialInput(obj, event){
     if(EnableAlphanumericDial){
@@ -8757,188 +8982,354 @@ function CloseUpSettings(){
     window.SettingsRingerStreamMeter = null;
 }
 function ShowContacts(){
+    $(".mainTab").removeClass("activeTab");
+    $("#tab-contacts").addClass("activeTab");
+    RenderMobileTopBar("contacts");
 
-    CloseUpSettings()
+    CloseUpSettings();
+
+    $("#leftContent").removeClass("dialpadMode");
+    $("#actionArea").removeClass("dialpadMode");
+    $("#myContacts").removeClass("dialpadMode");
 
     $("#actionArea").hide();
     $("#actionArea").empty();
 
+    $("#contactsTabHeader").hide();
     $("#myContacts").show();
-    $("#searchArea").show();
+    $("#searchArea").hide();
+    $("#txtFindBuddy").val(GetStoredTabSearch("contacts"));
 }
-function ShowSortAnfFilter(){
-    ShowContacts();
+function RenderMobileTopBar(tabName){
+    var html = "";
+    var regLinkHtml = "<button type=button class=mobileTopBtn mobileRegLink data-action=reg title=\"Registration\"><span class=mobileRegStatus><span id=mobileRegDot class=dotOffline></span><span id=mobileRegText>Offline</span></span></button>";
+    if(tabName == "dialpad"){
+        html += "<div class=mobileTopBarInner>";
+        html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
+        html += "<div class=mobileTopBarActions>";
+        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
+        if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
+        html += "</div></div>";
+    }
+    else if(tabName == "recents"){
+        html += "<div class=mobileTopBarInner>";
+        html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
+        html += "<div class=mobileTopBarActions>";
+        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
+        if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
+        html += "</div></div>";
+    }
+    else {
+        html += "<div class=mobileTopBarInner>";
+        html += "<div class=mobileTopBarTitle>"+ regLinkHtml +"</div>";
+        html += "<div class=mobileTopBarActions>";
+        html += "<button type=button class=mobileTopBtn data-action=search><i class=\"fa fa-search\"></i></button>";
+        html += "<button type=button class=mobileTopBtn data-action=add-contact title=\""+ lang.add_someone +"\"><i class=\"fa fa-plus\"></i></button>";
+        if(HideSettingsButton == false) html += "<button type=button class=mobileTopBtn data-action=more><i class=\"fa fa-ellipsis-v\"></i></button>";
+        html += "</div></div>";
+    }
+    $("#mobileTopBar").html(html);
+    SyncMobileRegLink();
+}
+function ShowTab(tabName){
+    if(tabName == "dialpad"){
+        ShowDial();
+    } else if(tabName == "recents"){
+        ShowRecentsTab();
+    } else if(tabName == "contacts"){
+        ShowContacts();
+    }
+    localDB.setItem("ActiveTab", tabName);
+}
+function ShowRecentsTab(){
+    var wasSearching = $("#searchArea").is(":visible");
 
+    $(".mainTab").removeClass("activeTab");
+    $("#tab-recents").addClass("activeTab");
+    RenderMobileTopBar("recents");
+
+    CloseUpSettings();
+    $("#leftContent").removeClass("dialpadMode");
+    $("#actionArea").removeClass("dialpadMode");
+    $("#myContacts").removeClass("dialpadMode");
     $("#myContacts").hide();
     $("#searchArea").hide();
+    $("#contactsTabHeader").hide();
     $("#actionArea").empty();
 
-    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>"
-    html += "<table cellspacing=10 cellpadding=0 style=\"margin-left:auto; margin-right: auto\">";
-    // By Type (and what order)
-    html += "<tr><td><div><input disabled type=radio name=sort_by id=sort_by_type><label for=sort_by_type>"+ lang.sort_type +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_cex><label for=sort_by_type_cex>"+ lang.sort_type_cex +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_cxe><label for=sort_by_type_cxe>"+ lang.sort_type_cxe +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_xec><label for=sort_by_type_xec>"+ lang.sort_type_xec +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_xce><label for=sort_by_type_xce>"+ lang.sort_type_xce +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_exc><label for=sort_by_type_exc>"+ lang.sort_type_exc +"</label></div>";
-    html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_ecx><label for=sort_by_type_ecx>"+ lang.sort_type_ecx +"</label></div>";
-    html += "</td></tr>";
-    // By Extension
-    html += "<tr><td><div><input type=radio name=sort_by id=sort_by_exten><label for=sort_by_exten>"+ lang.sort_exten +"</label></div></td></tr>";
-    // By Alphabetical 
-    html += "<tr><td><div><input type=radio name=sort_by id=sort_by_alpha><label for=sort_by_alpha>"+ lang.sort_alpha +"</label></div></td></tr>";
-    // Only Last Activity
-    html += "<tr><td><div><input type=radio name=sort_by id=sort_by_activity><label for=sort_by_activity>"+ lang.sort_activity +"</label></div></td></tr>";
+    if(wasSearching){
+        $("#txtFindBuddy").val(GetStoredTabSearch("recents"));
+    }
 
-    // Secondary Options
-    html += "<tr><td><div><input type=checkbox id=sort_auto_delete_at_end><label for=sort_auto_delete_at_end>"+ lang.sort_auto_delete_at_end +"</label></div></td></tr>";
-    html += "<tr><td><div><input type=checkbox id=sort_auto_delete_hide><label for=sort_auto_delete_hide>"+ lang.sort_auto_delete_hide +"</label></div></td></tr>";
-    html += "<tr><td><div><input type=checkbox id=sort_show_exten_num><label for=sort_show_exten_num>"+ lang.sort_show_exten_num +"</label></div></td></tr>";
+    var searchFilter = wasSearching ? GetStoredTabSearch("recents") : "";
+    var allCdrs = SearchRecentsByNumber(searchFilter);
 
-    html += "</table>";
-    html += "</div>";
+    var html = "";
+    if(allCdrs.length == 0){
+        html += BuildMobileEmptyState("fa-history", GetUiText("mobile_no_recents", "No recent calls", null));
+    } else {
+        $.each(allCdrs, function(i, entry){
+            var item = entry.cdr;
+            var recentStatus = GetRecentCallStatus(item);
+            var displayName = entry.displayName || "";
+            var callbackNumber = entry.callbackNumber || "";
+            var IsToday = moment.utc(item.ItemDate.replace(" UTC", "")).isSame(moment.utc(), "day");
+            var DateTime = IsToday ?
+                moment.utc(item.ItemDate.replace(" UTC", "")).local().format(DisplayTimeFormat) :
+                moment.utc(item.ItemDate.replace(" UTC", "")).local().format(DisplayDateFormat);
+            html += "<div class=recentCallItem>";
+            html += "<div class=\"recentCallIcon "+ recentStatus.iconClass +"\"><i class=\"fa "+ recentStatus.iconSymbol +"\"></i></div>";
+            html += "<div class=recentCallInfo>";
+            html += "<div class=recentCallName style=\"user-select:text\">"+ displayName +"</div>";
+            html += "<div class=recentCallMeta style=\"user-select:text\">"+ DateTime +" &bull; "+ recentStatus.statusText +"</div>";
+            html += "</div>";
+            html += "<div class=recentCallActions>";
+            var callbackActionNumber = callbackNumber;
+            if((!callbackActionNumber || callbackActionNumber == "") && entry.ownerIdentity){
+                var ownerBuddyForCall = FindBuddyByIdentity(entry.ownerIdentity);
+                callbackActionNumber = GetBuddyDialNumber(ownerBuddyForCall);
+            }
+            if(callbackActionNumber != ""){
+                html += "<button class=\"roundButtons recentCallActionCall\" title=\"G\u1ecdi l\u1ea1i\" onclick=\"DialByLine('audio', '', '"+ callbackActionNumber +"')\"><i class=\"fa fa-phone\"></i></button>";
+            }
+            html += "<button class=\"roundButtons contactCompactMenu\" title=\""+ lang.menu +"\" onclick=\"ShowRecentQuickMenu(this, '"+ entry.ownerIdentity +"', '"+ item.CdrId +"', '"+ callbackNumber +"', "+ entry.canAddContact +")\"><i class=\"fa fa-ellipsis-v\"></i></button>";
+            html += "</div>";
+            html += "</div>";
+        });
+    }
     $("#actionArea").html(html);
-
-    $("#sort_by_type").prop("checked", BuddySortBy=="type");
-    $("#sort_by_type_cex").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="c|e|x"));
-    $("#sort_by_type_cxe").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="c|x|e"));
-    $("#sort_by_type_xec").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="x|e|c"));
-    $("#sort_by_type_xce").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="x|c|e"));
-    $("#sort_by_type_exc").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="e|x|c"));
-    $("#sort_by_type_ecx").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="e|c|x"));
-    $("#sort_by_exten").prop("checked", BuddySortBy=="extension");
-    $("#sort_by_alpha").prop("checked", BuddySortBy=="alphabetical");
-    $("#sort_by_activity").prop("checked", BuddySortBy=="activity");
-
-    $("#sort_auto_delete_at_end").prop("checked", BuddyAutoDeleteAtEnd==true);
-    $("#sort_auto_delete_hide").prop("checked", HideAutoDeleteBuddies==true);
-    $("#sort_show_exten_num").prop("checked", BuddyShowExtenNum==true);
-
-    $("#sort_by_type_cex").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "c|e|x"
-        localDB.setItem("SortByTypeOrder", "c|e|x"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_type_cxe").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "c|x|e"
-        localDB.setItem("SortByTypeOrder", "c|x|e"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_type_xec").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "x|e|c"
-        localDB.setItem("SortByTypeOrder", "x|e|c"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_type_xce").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "x|e|c"
-        localDB.setItem("SortByTypeOrder", "x|c|e"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_type_exc").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "e|x|c"
-        localDB.setItem("SortByTypeOrder", "e|x|c"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_type_ecx").change(function(){
-        BuddySortBy = "type";
-        localDB.setItem("BuddySortBy", "type"); 
-        SortByTypeOrder = "e|c|x"
-        localDB.setItem("SortByTypeOrder", "e|c|x"); 
-        $("#sort_by_type").prop("checked", true);
-
-        UpdateBuddyList();
-    });
-
-
-    $("#sort_by_exten").change(function(){
-        BuddySortBy = "extension";
-        localDB.setItem("BuddySortBy", "extension"); 
-        $("#sort_by_type_cex").prop("checked", false);
-        $("#sort_by_type_cxe").prop("checked", false);
-        $("#sort_by_type_xec").prop("checked", false);
-        $("#sort_by_type_xce").prop("checked", false);
-        $("#sort_by_type_exc").prop("checked", false);
-        $("#sort_by_type_ecx").prop("checked", false);
-
-        UpdateBuddyList();
-    });
-    $("#sort_by_alpha").change(function(){
-        BuddySortBy = "alphabetical";
-        localDB.setItem("BuddySortBy", "alphabetical");
-        $("#sort_by_type_cex").prop("checked", false);
-        $("#sort_by_type_cxe").prop("checked", false);
-        $("#sort_by_type_xec").prop("checked", false);
-        $("#sort_by_type_xce").prop("checked", false);
-        $("#sort_by_type_exc").prop("checked", false);
-        $("#sort_by_type_ecx").prop("checked", false);
-        UpdateBuddyList();
-    });
-    $("#sort_by_activity").change(function(){
-        BuddySortBy = "activity";
-        localDB.setItem("BuddySortBy", "activity");
-        $("#sort_by_type_cex").prop("checked", false);
-        $("#sort_by_type_cxe").prop("checked", false);
-        $("#sort_by_type_xec").prop("checked", false);
-        $("#sort_by_type_xce").prop("checked", false);
-        $("#sort_by_type_exc").prop("checked", false);
-        $("#sort_by_type_ecx").prop("checked", false);
-
-        UpdateBuddyList();
-    });
-
-    $("#sort_auto_delete_at_end").change(function(){
-        BuddyAutoDeleteAtEnd = this.checked;
-        localDB.setItem("BuddyAutoDeleteAtEnd", (this.checked)? "1" : "0");
-        
-        if(this.checked){
-            $("#sort_auto_delete_hide").prop("checked", false);
-            HideAutoDeleteBuddies = false;
-            localDB.setItem("HideAutoDeleteBuddies", "0");
-        }
-
-        UpdateBuddyList();
-    });
-    $("#sort_auto_delete_hide").change(function(){
-        HideAutoDeleteBuddies = this.checked;
-        localDB.setItem("HideAutoDeleteBuddies", (this.checked)? "1" : "0");
-
-        if(this.checked){
-            $("#sort_auto_delete_at_end").prop("checked", false);
-            BuddyAutoDeleteAtEnd = false;
-            localDB.setItem("BuddyAutoDeleteAtEnd", "0");    
-        }
-
-        UpdateBuddyList();
-    });
-    $("#sort_show_exten_num").change(function(){
-        BuddyShowExtenNum = this.checked;
-        localDB.setItem("BuddyShowExtenNum", (this.checked)? "1" : "0");
-
-        UpdateBuddyList();
-    });
-
+    SetMobilePaneEmptyState("#actionArea", allCdrs.length == 0);
     $("#actionArea").show();
+}
+function AddContactFromHistory(identity, callbackNumber){
+    var number = SanitizePhoneSearch(callbackNumber || "");
+    var callerName = number;
+
+    if(number == ""){
+        var buddyObj = FindBuddyByIdentity(identity);
+        if(buddyObj == null) return;
+        if(buddyObj.ExtNo && buddyObj.ExtNo != "") number = buddyObj.ExtNo;
+        else if(buddyObj.ContactNumber1 && buddyObj.ContactNumber1 != "") number = buddyObj.ContactNumber1;
+        else if(buddyObj.MobileNumber && buddyObj.MobileNumber != "") number = buddyObj.MobileNumber;
+        callerName = buddyObj.CallerIDName || number;
+    }
+
+    AddSomeoneWindow(number, callerName);
+}
+function DeleteRecentFromHistory(identity, cdrId){
+    if(!identity || !cdrId) return;
+    var stream = JSON.parse(localDB.getItem(identity + "-stream"));
+    if(stream == null || stream.DataCollection == null) return;
+
+    var before = stream.DataCollection.length;
+    stream.DataCollection = $.grep(stream.DataCollection, function(item){
+        if(item.ItemType != "CDR") return true;
+        return item.CdrId != cdrId;
+    });
+    stream.TotalRows = stream.DataCollection.length;
+    if(stream.TotalRows != before){
+        localDB.setItem(identity + "-stream", JSON.stringify(stream));
+    }
+    ShowRecentsTab();
+}
+function ShowRecentQuickMenu(obj, identity, cdrId, callbackNumber, canAddContact){
+    var addText = (lang && lang.add_contact) ? lang.add_contact : "Add Contact";
+    var delText = (lang && lang.delete) ? lang.delete : "Delete";
+
+    var items = [];
+    if(callbackNumber){
+        items.push({ icon: "fa fa-user-plus", text: addText, value: 1 });
+    }
+    items.push({ icon: "fa fa-trash", text: delText, value: 2 });
+
+    var menu = {
+        selectEvent : function(event, ui){
+            var id = ui.item.attr("value");
+            HidePopup();
+            if(id == "1") AddContactFromHistory(identity, callbackNumber);
+            if(id == "2") DeleteRecentFromHistory(identity, cdrId);
+        },
+        createEvent : null,
+        autoFocus : true,
+        items : items
+    }
+    PopupMenu(obj, menu);
+}
+
+function ShowSortAnfFilter(){
+    ShowDial();
+
+    $("#contactsTabHeader").hide();
+    $("#myContacts").hide();
+    $("#searchArea").hide();
+$("#actionArea").empty();
+
+var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>"
+html += "<table cellspacing=10 cellpadding=0 style=\"margin-left:auto; margin-right: auto\">";
+// By Type (and what order)
+html += "<tr><td><div><input disabled type=radio name=sort_by id=sort_by_type><label for=sort_by_type>"+ lang.sort_type +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_cex><label for=sort_by_type_cex>"+ lang.sort_type_cex +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_cxe><label for=sort_by_type_cxe>"+ lang.sort_type_cxe +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_xec><label for=sort_by_type_xec>"+ lang.sort_type_xec +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_xce><label for=sort_by_type_xce>"+ lang.sort_type_xce +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_exc><label for=sort_by_type_exc>"+ lang.sort_type_exc +"</label></div>";
+html += "<div style=\"margin-left:20px\"><input type=radio name=sort_by_type id=sort_by_type_ecx><label for=sort_by_type_ecx>"+ lang.sort_type_ecx +"</label></div>";
+html += "</td></tr>";
+// By Extension
+html += "<tr><td><div><input type=radio name=sort_by id=sort_by_exten><label for=sort_by_exten>"+ lang.sort_exten +"</label></div></td></tr>";
+// By Alphabetical 
+html += "<tr><td><div><input type=radio name=sort_by id=sort_by_alpha><label for=sort_by_alpha>"+ lang.sort_alpha +"</label></div></td></tr>";
+// Only Last Activity
+html += "<tr><td><div><input type=radio name=sort_by id=sort_by_activity><label for=sort_by_activity>"+ lang.sort_activity +"</label></div></td></tr>";
+
+// Secondary Options
+html += "<tr><td><div><input type=checkbox id=sort_auto_delete_at_end><label for=sort_auto_delete_at_end>"+ lang.sort_auto_delete_at_end +"</label></div></td></tr>";
+html += "<tr><td><div><input type=checkbox id=sort_auto_delete_hide><label for=sort_auto_delete_hide>"+ lang.sort_auto_delete_hide +"</label></div></td></tr>";
+html += "<tr><td><div><input type=checkbox id=sort_show_exten_num><label for=sort_show_exten_num>"+ lang.sort_show_exten_num +"</label></div></td></tr>";
+
+html += "</table>";
+html += "</div>";
+$("#actionArea").html(html);
+
+$("#sort_by_type").prop("checked", BuddySortBy=="type");
+$("#sort_by_type_cex").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="c|e|x"));
+$("#sort_by_type_cxe").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="c|x|e"));
+$("#sort_by_type_xec").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="x|e|c"));
+$("#sort_by_type_xce").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="x|c|e"));
+$("#sort_by_type_exc").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="e|x|c"));
+$("#sort_by_type_ecx").prop("checked", (BuddySortBy=="type" && SortByTypeOrder=="e|c|x"));
+$("#sort_by_exten").prop("checked", BuddySortBy=="extension");
+$("#sort_by_alpha").prop("checked", BuddySortBy=="alphabetical");
+$("#sort_by_activity").prop("checked", BuddySortBy=="activity");
+
+$("#sort_auto_delete_at_end").prop("checked", BuddyAutoDeleteAtEnd==true);
+$("#sort_auto_delete_hide").prop("checked", HideAutoDeleteBuddies==true);
+$("#sort_show_exten_num").prop("checked", BuddyShowExtenNum==true);
+
+$("#sort_by_type_cex").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "c|e|x"
+    localDB.setItem("SortByTypeOrder", "c|e|x"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+$("#sort_by_type_cxe").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "c|x|e"
+    localDB.setItem("SortByTypeOrder", "c|x|e"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+$("#sort_by_type_xec").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "x|e|c"
+    localDB.setItem("SortByTypeOrder", "x|e|c"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+$("#sort_by_type_xce").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "x|e|c"
+    localDB.setItem("SortByTypeOrder", "x|c|e"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+$("#sort_by_type_exc").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "e|x|c"
+    localDB.setItem("SortByTypeOrder", "e|x|c"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+$("#sort_by_type_ecx").change(function(){
+    BuddySortBy = "type";
+    localDB.setItem("BuddySortBy", "type"); 
+    SortByTypeOrder = "e|c|x"
+    localDB.setItem("SortByTypeOrder", "e|c|x"); 
+    $("#sort_by_type").prop("checked", true);
+
+    UpdateBuddyList();
+});
+
+
+$("#sort_by_exten").change(function(){
+    BuddySortBy = "extension";
+    localDB.setItem("BuddySortBy", "extension"); 
+    $("#sort_by_type_cex").prop("checked", false);
+    $("#sort_by_type_cxe").prop("checked", false);
+    $("#sort_by_type_xec").prop("checked", false);
+    $("#sort_by_type_xce").prop("checked", false);
+    $("#sort_by_type_exc").prop("checked", false);
+    $("#sort_by_type_ecx").prop("checked", false);
+
+    UpdateBuddyList();
+});
+$("#sort_by_alpha").change(function(){
+    BuddySortBy = "alphabetical";
+    localDB.setItem("BuddySortBy", "alphabetical");
+    $("#sort_by_type_cex").prop("checked", false);
+    $("#sort_by_type_cxe").prop("checked", false);
+    $("#sort_by_type_xec").prop("checked", false);
+    $("#sort_by_type_xce").prop("checked", false);
+    $("#sort_by_type_exc").prop("checked", false);
+    $("#sort_by_type_ecx").prop("checked", false);
+    UpdateBuddyList();
+});
+$("#sort_by_activity").change(function(){
+    BuddySortBy = "activity";
+    localDB.setItem("BuddySortBy", "activity");
+    $("#sort_by_type_cex").prop("checked", false);
+    $("#sort_by_type_cxe").prop("checked", false);
+    $("#sort_by_type_xec").prop("checked", false);
+    $("#sort_by_type_xce").prop("checked", false);
+    $("#sort_by_type_exc").prop("checked", false);
+    $("#sort_by_type_ecx").prop("checked", false);
+
+    UpdateBuddyList();
+});
+
+$("#sort_auto_delete_at_end").change(function(){
+    BuddyAutoDeleteAtEnd = this.checked;
+    localDB.setItem("BuddyAutoDeleteAtEnd", (this.checked)? "1" : "0");
+    
+    if(this.checked){
+        $("#sort_auto_delete_hide").prop("checked", false);
+        HideAutoDeleteBuddies = false;
+        localDB.setItem("HideAutoDeleteBuddies", "0");
+    }
+
+    UpdateBuddyList();
+});
+$("#sort_auto_delete_hide").change(function(){
+    HideAutoDeleteBuddies = this.checked;
+    localDB.setItem("HideAutoDeleteBuddies", (this.checked)? "1" : "0");
+
+    if(this.checked){
+        $("#sort_auto_delete_at_end").prop("checked", false);
+        BuddyAutoDeleteAtEnd = false;
+        localDB.setItem("BuddyAutoDeleteAtEnd", "0");    
+    }
+
+    UpdateBuddyList();
+});
+$("#sort_show_exten_num").change(function(){
+    BuddyShowExtenNum = this.checked;
+    localDB.setItem("BuddyShowExtenNum", (this.checked)? "1" : "0");
+
+    UpdateBuddyList();
+});
+
+$("#actionArea").show();
 }
 
 
@@ -8968,23 +9359,30 @@ function DialByLine(type, buddy, numToDial, CallerID, extraHeaders){
         return;
     }
 
-    ShowContacts();
+    // Remember where the call was started so teardown can return to that tab.
+    var returnTab = GetActiveMainTab();
+    if(returnTab != "contacts" && returnTab != "recents" && returnTab != "dialpad") returnTab = "dialpad";
 
-    // Create a Buddy if one is not already existing
+    // Outgoing mobile flow: use the line/call form like master, then return after the last call ends.
+    window.ReturnToDialpadAfterCall = true;
+    window.ReturnAfterCallTab = returnTab;
+    localDB.setItem("ActiveTab", returnTab);
+
+    // Use existing buddy when available. For unknown numbers, use a temporary in-memory buddy.
     var buddyObj = (buddy)? FindBuddyByIdentity(buddy) : FindBuddyByDid(numDial);
     if(buddyObj == null) {
-        var buddyType = (numDial.length > DidLength)? "contact" : "extension";
-        // Assumption but anyway: If the number starts with a * or # then its probably not a subscribable did,  
-        // and is probably a feature code.
-        if(numDial.substring(0,1) == "*" || numDial.substring(0,1) == "#") buddyType = "contact";
-        buddyObj = MakeBuddy(buddyType, true, false, false, (CallerID)? CallerID : numDial, numDial, null, false, null, AutoDeleteDefault, false);
+        var tempId = "tmp-" + uID();
+        var tempName = (CallerID)? CallerID : numDial;
+        buddyObj = new Buddy("contact", tempId, tempName, "", "", numDial, "", utcDateNow(), "", "", null, false, false, null, true, false);
     }
 
     // Create a Line
     newLineNumber = newLineNumber + 1;
     var lineObj = new Line(newLineNumber, buddyObj.CallerIDName, numDial, buddyObj);
+    lineObj.ReturnToTab = returnTab;
     Lines.push(lineObj);
     AddLineHtml(lineObj, "outbound");
+    RefreshLineDisplay(lineObj);
     SelectLine(newLineNumber);
     UpdateBuddyList();
 
@@ -9003,10 +9401,8 @@ function DialByLine(type, buddy, numToDial, CallerID, extraHeaders){
 function SelectLine(lineNum){
     var lineObj = FindLineByNumber(lineNum);
     if(lineObj == null) return;
-    
-    var displayLineNumber = 0;
+
     for(var l = 0; l < Lines.length; l++) {
-        if(Lines[l].LineNumber == lineObj.LineNumber) displayLineNumber = l+1;
         if(Lines[l].IsSelected == true && Lines[l].LineNumber == lineObj.LineNumber){
             // Nothing to do, you re-selected the same buddy;
             return;
@@ -9020,9 +9416,6 @@ function SelectLine(lineNum){
         $(this).prop('class', 'stream');
     });
     $("#line-ui-" + lineObj.LineNumber).prop('class', 'streamSelected');
-
-    $("#line-ui-" + lineObj.LineNumber + "-DisplayLineNo").html("<i class=\"fa fa-phone\"></i> "+ lang.line +" "+ displayLineNumber);
-    $("#line-ui-" + lineObj.LineNumber + "-LineIcon").html(displayLineNumber);
 
     // Switch the SIP Sessions
     SwitchLines(lineObj.LineNumber);
@@ -9051,21 +9444,14 @@ function FindLineByNumber(lineNum) {
     return null;
 }
 function AddLineHtml(lineObj, direction){
-    var avatar = getPicture(lineObj.BuddyObj.identity);
-
+    var callPicture = getPicture((lineObj.BuddyObj && lineObj.BuddyObj.identity) ? lineObj.BuddyObj.identity : null);
     var html = "<table id=\"line-ui-"+ lineObj.LineNumber +"\" class=stream cellspacing=0 cellpadding=0>";
     html += "<tr><td class=\"streamSection highlightSection\" style=\"height: 85px;\">";
 
-    // Close|Return|Back Button
-    html += "<div style=\"float:left; margin:0px; padding:5px; height:38px; line-height:38px\">"
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-back\" onclick=\"CloseLine('"+ lineObj.LineNumber +"')\" class=roundButtons title=\""+ lang.back +"\"><i class=\"fa fa-chevron-left\"></i></button> ";
-    html += "</div>"
-
     // Profile UI
     html += "<div class=contact style=\"cursor: unset; float: left;\">";
-    html += "<div id=\"line-ui-"+ lineObj.LineNumber +"-LineIcon\" class=lineIcon>"+ lineObj.LineNumber +"</div>";
-    html += "<div id=\"line-ui-"+ lineObj.LineNumber +"-DisplayLineNo\" class=contactNameText><i class=\"fa fa-phone\"></i> "+ lang.line +" "+ lineObj.LineNumber +"</div>";
-    html += "<div class=presenceText style=\"max-width:150px\">"+ lineObj.DisplayNumber +"</div>";
+    html += "<div class=contactNameText>"+ lineObj.DisplayName +"</div>";
+    html += "<div class=presenceText style=\"max-width:220px\">"+ lineObj.DisplayNumber +"</div>";
     html += "</div>";
 
     // Audio Activity
@@ -9102,12 +9488,11 @@ function AddLineHtml(lineObj, direction){
 
     // Call Answer UI
     html += "<div id=\"line-"+ lineObj.LineNumber +"-AnswerCall\" style=\"display:none\">";
-    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ avatar +"')\"></div>";
+    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ callPicture +"')\"></div>";
     html += "<div class=\"CallColorUnderlay\"></div>";
     html += "<div class=\"CallUi\">";
     html += "<div class=callingDisplayName>"+ lineObj.DisplayName +"</div>";
     html += "<div class=callingDisplayNumber>"+ lineObj.DisplayNumber +"</div>";
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-in-avatar\" class=\"inCallAvatar\" style=\"background-image: url('"+ avatar +"')\"></div>";
     html += "<div class=answerCall>";
     html += "<button onclick=\"AnswerAudioCall('"+ lineObj.LineNumber +"')\" class=answerButton><i class=\"fa fa-phone\"></i> "+ lang.answer_call +"</button> ";
     if(EnableVideoCalling == true) {
@@ -9125,12 +9510,11 @@ function AddLineHtml(lineObj, direction){
 
     // Dialing Out Progress
     html += "<div id=\"line-"+ lineObj.LineNumber +"-progress\" style=\"display:none\">";
-    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ avatar +"')\"></div>";
+    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ callPicture +"')\"></div>";
     html += "<div class=\"CallColorUnderlay\"></div>";
     html += "<div class=\"CallUi\">";
     html += "<div class=callingDisplayName>"+ lineObj.DisplayName +"</div>";
     html += "<div class=callingDisplayNumber>"+ lineObj.DisplayNumber +"</div>";
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-out-avatar\" class=\"inCallAvatar\" style=\"background-image: url('"+ avatar +"')\"></div>";
     html += "<div class=progressCall>"
     html += "<button onclick=\"cancelSession('"+ lineObj.LineNumber +"')\" class=rejectButton><i class=\"fa fa-phone\" style=\"transform: rotate(135deg);\"></i> "+ lang.cancel +"</button>"
     html += " <button id=\"line-"+ lineObj.LineNumber +"-early-dtmf\" onclick=\"ShowDtmfMenu('"+ lineObj.LineNumber +"')\" style=\"display:none\"><i class=\"fa fa-keyboard-o\"></i> "+ lang.send_dtmf +"</button>"
@@ -9146,16 +9530,17 @@ function AddLineHtml(lineObj, direction){
 
     // Audio Call UI
     html += "<div id=\"line-"+ lineObj.LineNumber +"-AudioCall\" style=\"height:100%; display:none\">";
-    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ avatar +"')\"></div>";
+    html += "<div class=\"CallPictureUnderlay\" style=\"background-image: url('"+ callPicture +"')\"></div>";
     html += "<div class=\"CallColorUnderlay\"></div>";
-    html += "<div class=\"CallUi\">";
+    var audioCallUiClass = (EnableVideoCalling == true) ? "CallUi" : "CallUi CallUiAudioOnly";
+    html += "<div class=\""+ audioCallUiClass +"\">";
     html += "<div class=callingDisplayName>"+ lineObj.DisplayName +"</div>";
     html += "<div class=callingDisplayNumber>"+ lineObj.DisplayNumber +"</div>";
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-session-avatar\" class=\"inCallAvatar\" style=\"background-image: url('"+ avatar +"')\"></div>";
 
     // Call Transfer
     html += "<div id=\"line-"+ lineObj.LineNumber +"-Transfer\" style=\"text-align: center; line-height:40px; display:none\">";
     html += "<div style=\"margin-top:10px\">";
+    html += "<div style=\"text-align:right; margin-bottom:6px\"><button class=roundButtons title=\"Close\" onclick=\"event.stopPropagation(); CancelTransferSession('"+ lineObj.LineNumber +"')\"><i class=\"fa fa-times\"></i></button></div>";
     html += "<span class=searchClean><input id=\"line-"+ lineObj.LineNumber +"-txt-FindTransferBuddy\" oninput=\"QuickFindBuddy(this,'"+ lineObj.LineNumber +"')\" onkeydown=\"transferOnkeydown(event, this, '"+ lineObj.LineNumber +"')\" type=text autocomplete=none style=\"width:150px;\" autocomplete=none placeholder=\""+ lang.search_or_enter_number +"\"></span>";
     html += "<br>"
     html += " <button id=\"line-"+ lineObj.LineNumber +"-btn-blind-transfer\" onclick=\"BlindTransfer('"+ lineObj.LineNumber +"')\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i> "+ lang.blind_transfer +"</button>"
@@ -9171,6 +9556,7 @@ function AddLineHtml(lineObj, direction){
     // Call Conference
     html += "<div id=\"line-"+ lineObj.LineNumber +"-Conference\" style=\"text-align: center; line-height:40px; display:none\">";
     html += "<div style=\"margin-top:10px\">";
+    html += "<div style=\"text-align:right; margin-bottom:6px\"><button class=roundButtons title=\"Close\" onclick=\"event.stopPropagation(); CancelConference('"+ lineObj.LineNumber +"')\"><i class=\"fa fa-times\"></i></button></div>";
     html += "<span class=searchClean><input id=\"line-"+ lineObj.LineNumber +"-txt-FindConferenceBuddy\" oninput=\"QuickFindBuddy(this,'"+ lineObj.LineNumber +"')\" onkeydown=\"conferenceOnkeydown(event, this, '"+ lineObj.LineNumber +"')\" type=text autocomplete=none style=\"width:150px;\" autocomplete=none placeholder=\""+ lang.search_or_enter_number +"\"></span>";
     html += "<br>"
     html += " <button id=\"line-"+ lineObj.LineNumber +"-btn-conference-dial\" onclick=\"ConferenceDial('"+ lineObj.LineNumber +"')\"><i class=\"fa fa-phone\"></i> "+ lang.call +"</button>";
@@ -9210,9 +9596,8 @@ function AddLineHtml(lineObj, direction){
     // ===============
     html += "<div class=CallControlContainer>";
     html += "<div class=CallControl>";
-    html += "<div><button id=\"line-"+ lineObj.LineNumber +"-btn-ControlToggle\" onclick=\"ToggleMoreButtons('"+ lineObj.LineNumber +"')\" style=\"font-size:24px; width:80px\"><i class=\"fa fa-chevron-up\"></i></button></div>";
-    // Visible Row
-    html += "<div>";
+    // Row 1: primary controls
+    html += "<div class=CallControlRowPrimary>";
     // Mute
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Mute\" onclick=\"MuteSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.mute +"\"><i class=\"fa fa-microphone-slash\"></i></button>";
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Unmute\" onclick=\"UnmuteSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.unmute +"\" style=\"color: red; display:none\"><i class=\"fa fa-microphone\"></i></button>";
@@ -9220,85 +9605,41 @@ function AddLineHtml(lineObj, direction){
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Hold\" onclick=\"holdSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\"  title=\""+ lang.hold_call +"\"><i class=\"fa fa-pause-circle\"></i></button>";
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Unhold\" onclick=\"unholdSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.resume_call +"\" style=\"color: red; display:none\"><i class=\"fa fa-play-circle\"></i></button>";
 
-    if(direction == "outbound"){
-        // DTMF
-        html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-ShowDtmf\" onclick=\"ShowDtmfMenu('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.send_dtmf +"\"><i class=\"fa fa-keyboard-o\"></i></button>";
-    } else {
-        // Transfer (Audio Only)
-        if(EnableTransfer){
-            html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Transfer\" onclick=\"StartTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.transfer_call +"\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
-            html += "<button id=\"line-"+ lineObj.LineNumber+"-btn-CancelTransfer\" onclick=\"CancelTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.cancel_transfer +"\" style=\"color: red; display:none\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
-        }
+    // Transfer
+    if(EnableTransfer){
+        html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Transfer\" onclick=\"StartTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.transfer_call +"\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
+        html += "<button id=\"line-"+ lineObj.LineNumber+"-btn-CancelTransfer\" onclick=\"CancelTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.cancel_transfer +"\" style=\"color: red; display:none\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
     }
-
-    // Expand UI (Video Only)
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-expand\" onclick=\"ExpandVideoArea('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\"><i class=\"fa fa-expand\"></i></button>";
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-restore\" onclick=\"RestoreVideoArea('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" style=\"display:none\"><i class=\"fa fa-compress\"></i></button>";
-    // End Call
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-End\" onclick=\"endSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons hangupButton\" title=\""+ lang.end_call +"\"><i class=\"fa fa-phone\" style=\"transform: rotate(135deg);\"></i></button>";
     html += "</div>";
-    // Row two (Hidden By Default)
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-btn-more\" style=\"display:none\">";
-    // Record
-    if(typeof MediaRecorder != "undefined" && (CallRecordingPolicy == "allow" || CallRecordingPolicy == "enabled")){
-        // Safari: must enable in Develop > Experimental Features > MediaRecorder
-        html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-start-recording\" onclick=\"StartRecording('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.start_call_recording +"\"><i class=\"fa fa-dot-circle-o\"></i></button>";
-        html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-stop-recording\" onclick=\"StopRecording('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.stop_call_recording +"\" style=\"color: red; display:none\"><i class=\"fa fa-circle\"></i></button>";
-    }
+
+    // Row 2: secondary controls
+    html += "<div class=CallControlRowSecondary id=\"line-"+ lineObj.LineNumber +"-btn-more\" style=\"display:block\">";
+    // DTMF
+    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-ShowDtmf\" onclick=\"ShowDtmfMenu('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.send_dtmf +"\"><i class=\"fa fa-keyboard-o\"></i></button>";
     // Conference
     if(EnableConference){
         html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Conference\" onclick=\"StartConferenceCall('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.conference_call +"\"><i class=\"fa fa-users\"></i></button>";
         html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-CancelConference\" onclick=\"CancelConference('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.cancel_conference +"\" style=\"color: red; display:none\"><i class=\"fa fa-users\"></i></button>";
     }
-    if(direction == "outbound"){
-        // Transfer (Audio Only)
-        if(EnableTransfer){
-            html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-Transfer\" onclick=\"StartTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.transfer_call +"\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
-            html += "<button id=\"line-"+ lineObj.LineNumber+"-btn-CancelTransfer\" onclick=\"CancelTransferSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.cancel_transfer +"\" style=\"color: red; display:none\"><i class=\"fa fa-reply\" style=\"transform: rotateY(180deg)\"></i></button>";
-        }
-    } else {
-        // DTMF
-        html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-ShowDtmf\" onclick=\"ShowDtmfMenu('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.send_dtmf +"\"><i class=\"fa fa-keyboard-o\"></i></button>";
-    }
     // Settings
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-settings\" onclick=\"ChangeSettings('"+ lineObj.LineNumber +"', this)\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.device_settings +"\"><i class=\"fa fa-volume-up\"></i></button>";
     // Present
     html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-present-src\" onclick=\"ShowPresentMenu(this, '"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.camera +"\"><i class=\"fa fa-video-camera\"></i></button>";
-    // Call Stats
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-ShowCallStats\" onclick=\"ShowCallStats('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.call_stats +"\"><i class=\"fa fa-area-chart\"></i></button>";
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-HideCallStats\" onclick=\"HideCallStats('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.call_stats +"\" style=\"color: red; display:none\"><i class=\"fa fa-area-chart\"></i></button>";
-    // Call Timeline
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-ShowTimeline\" onclick=\"ShowCallTimeline('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.activity_timeline +"\"><i class=\"fa fa-list-ul\"></i></button>";
-    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-HideTimeline\" onclick=\"HideCallTimeline('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" title=\""+ lang.activity_timeline +"\" style=\"color: red; display:none\"><i class=\"fa fa-list-ul\"></i></button>";
+    // Expand UI (Video only)
+    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-expand\" onclick=\"ExpandVideoArea('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\"><i class=\"fa fa-expand\"></i></button>";
+    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-restore\" onclick=\"RestoreVideoArea('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons\" style=\"display:none\"><i class=\"fa fa-compress\"></i></button>";
 
     html += "</div>"; // More Buttons Row
+
+    // Row 3: end call
+    html += "<div class=CallControlRowHangup>";
+    html += "<button id=\"line-"+ lineObj.LineNumber +"-btn-End\" onclick=\"endSession('"+ lineObj.LineNumber +"')\" class=\"roundButtons dialButtons inCallButtons hangupButton\" title=\""+ lang.end_call +"\"><i class=\"fa fa-phone\" style=\"transform: rotate(135deg);\"></i></button>";
+    html += "</div>";
     html += "</div>"; // .CallControl
     html += "</div>"; // .CallControlContainer
 
     // Screens - Note: They cannot occupy the same space.
     
-    // Call Stats
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-AudioStats\" class=\"audioStats cleanScroller\" style=\"display:none\">";
-    html += "<div>";
-    html += "<div>"+ lang.send_statistics +"</div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioSendBitRate\" class=audioGraph></canvas></div>"
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioSendPacketRate\" class=audioGraph></canvas></div>";
-    html += "</div>";
-    html += "<div>";
-    html += "<div>"+ lang.receive_statistics +"</div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioReceiveBitRate\" class=audioGraph></canvas></div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioReceivePacketRate\" class=audioGraph></canvas></div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioReceivePacketLoss\" class=audioGraph></canvas></div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioReceiveJitter\" class=audioGraph></canvas></div>";
-    html += "<div style=\"position: relative; margin: auto; height: 160px; width: 100%;\"><canvas id=\"line-"+ lineObj.LineNumber +"-AudioReceiveLevels\" class=audioGraph></canvas></div>";
-    html += "</div>";
-    html += "</div>";
-
-    // Call Timeline
-    html += "<div id=\"line-"+ lineObj.LineNumber +"-CallDetails\" class=\"callTimeline cleanScroller\" style=\"display:none\">";
-    // In Call Activity
-    html += "</div>";
-
     html += "</div>"; // Active Call UI
 
 
@@ -9309,6 +9650,21 @@ function AddLineHtml(lineObj, direction){
 
     $("#line-"+ lineObj.LineNumber +"-AudioOrVideoCall").on("click", function(){
         RestoreCallControls(lineObj.LineNumber);
+    });
+    $("#line-"+ lineObj.LineNumber +"-AudioCall").on("click", function(event){
+        var target = $(event.target);
+        var transferSel = "#line-" + lineObj.LineNumber + "-Transfer";
+        var conferenceSel = "#line-" + lineObj.LineNumber + "-Conference";
+        var transferVisible = $(transferSel).is(":visible");
+        var conferenceVisible = $(conferenceSel).is(":visible");
+        if(!transferVisible && !conferenceVisible) return;
+
+        var ignore = transferSel + ", " + conferenceSel + ", .popupMenuList, .ui-menu";
+        if(target.closest(ignore).length > 0) return;
+
+        if(transferVisible) CancelTransferSession(lineObj.LineNumber);
+        if(conferenceVisible) CancelConference(lineObj.LineNumber);
+        HidePopup();
     });
 }
 function RemoveLine(lineObj){
@@ -9330,14 +9686,34 @@ function RemoveLine(lineObj){
     UpdateBuddyList();
 
     if(earlyReject != true){
-        // Rather than showing nothing, go to the last Buddy Selected
-        // Select Last user
-        if(localDB.getItem("SelectedBuddy") != null){
-            console.log("Selecting previously selected buddy...", localDB.getItem("SelectedBuddy"));
-            SelectBuddy(localDB.getItem("SelectedBuddy"));
-            UpdateUI();
-        }
-    } 
+        // Keep mobile flow on tabs/dialpad and never jump back into buddy chat automatically.
+        localDB.setItem("SelectedBuddy", null);
+        UpdateUI();
+    }
+}
+function ReturnFromLineUI(lineNum){
+    // Hide the call screen but keep line/session alive so users can re-open it from the left list.
+    HidePopup();
+
+    $(".streamSelected").each(function () {
+        $(this).prop('class', 'stream');
+    });
+
+    for(var l = 0; l < Lines.length; l++) {
+        Lines[l].IsSelected = false;
+    }
+    for(var b = 0; b < Buddies.length; b++) {
+        Buddies[b].IsSelected = false;
+    }
+
+    selectedLine = null;
+    selectedBuddy = null;
+    localDB.setItem("SelectedBuddy", null);
+
+    var targetTab = GetActiveMainTab();
+    if(targetTab == "dialpad" && Lines.length > 0) targetTab = "contacts";
+    ShowTab(targetTab);
+    UpdateUI();
 }
 function CloseLine(lineNum){
     // Lines and Buddies (Left)
@@ -9390,9 +9766,10 @@ function SwitchLines(lineNum){
     }
     selectedLine = lineNum;
 
-    RefreshLineActivity(lineNum);
+    // Call stats/timeline panel removed from call screen.
 }
 function RefreshLineActivity(lineNum){
+    return;
     var lineObj = FindLineByNumber(lineNum);
     if(lineObj == null || lineObj.SipSession == null) {
         return;
@@ -9598,33 +9975,6 @@ function MakeBuddy(type, update, focus, subscribe, callerID, did, jid, AllowDuri
         buddyObj = new Buddy("extension", id, callerID, did, "", "", "", dateNow, "", "", null, AllowDuringDnd, subscribe, subscribeUser, autoDelete);
         AddBuddy(buddyObj, update, focus, subscribe, true);
     }
-    if(type == "xmpp") {
-        json.DataCollection.push({
-            Type: "xmpp",
-            LastActivity: dateNow,
-            ExtensionNumber: did,
-            MobileNumber: "",
-            ContactNumber1: "",
-            ContactNumber2: "",
-            uID: id,
-            cID: null,
-            gID: null,
-            jid: jid,
-            DisplayName: callerID,
-            Description: "", 
-            Email: "",
-            MemberCount: 0,
-            EnableDuringDnd: AllowDuringDnd,
-            Subscribe: subscribe,
-            SubscribeUser: subscribeUser,
-            AutoDelete: autoDelete
-        });
-        buddyObj = new Buddy("xmpp", id, callerID, did, "", "", "", dateNow, "", "", jid, AllowDuringDnd, subscribe, subscribeUser, autoDelete);
-        if(addToXmppRoster == true){
-            XmppAddBuddyToRoster(buddyObj);
-        }
-        AddBuddy(buddyObj, update, focus, subscribe, true);
-    }
     if(type == "contact"){
         json.DataCollection.push({
             Type: "contact", 
@@ -9706,7 +10056,7 @@ function AddBuddy(buddyObj, update, focus, subscribe, cleanup){
     if(update == true) UpdateBuddyList();
     AddBuddyMessageStream(buddyObj);
     if(subscribe == true) SubscribeBuddy(buddyObj);
-    if(focus == true) SelectBuddy(buddyObj.identity);
+    if(focus == true && IsCallFirstContactMode() == false) SelectBuddy(buddyObj.identity);
     if(cleanup == true) CleanupBuddies()
 }
 function CleanupBuddies(){
@@ -9847,9 +10197,13 @@ function PopulateBuddyList() {
     UpdateBuddyList();
 }
 function UpdateBuddyList(){
-    var filter = $("#txtFindBuddy").val();
+    var filter = $("#searchArea").is(":visible") ? SanitizePhoneSearch($("#txtFindBuddy").val()) : "";
+    var activeTab = GetActiveMainTab();
+    var visibleEntryCount = 0;
+    if($("#txtFindBuddy").val() != filter) $("#txtFindBuddy").val(filter);
 
     $("#myContacts").empty();
+    SetMobilePaneEmptyState("#myContacts", false);
 
     // Show Lines
     var callCount = 0
@@ -9871,6 +10225,7 @@ function UpdateBuddyList(){
         if(Lines[l].SipSession && Lines[l].SipSession.data.earlyReject != true){
             $("#myContacts").append(html);
             callCount ++;
+            visibleEntryCount ++;
         }
     }
 
@@ -9878,12 +10233,17 @@ function UpdateBuddyList(){
     if(DisableBuddies == true){
         // If there are no calls, show the dial pad (if you are allowed)
         if(callCount == 0 && DisableFreeDial != true){
-            if(UiCustomDialButton == true){
-                if(typeof web_hook_dial_out !== 'undefined') {
-                    web_hook_dial_out(null);
-                }
+            if(activeTab == "contacts"){
+                $("#myContacts").append(BuildMobileEmptyState("fa-address-book", GetUiText("mobile_no_contacts", "No contacts", null)));
+                SetMobilePaneEmptyState("#myContacts", true);
             } else {
-                ShowDial();
+                if(UiCustomDialButton == true){
+                    if(typeof web_hook_dial_out !== 'undefined') {
+                        web_hook_dial_out(null);
+                    }
+                } else {
+                    ShowDial();
+                }
             }
         }
         return;
@@ -9896,13 +10256,18 @@ function UpdateBuddyList(){
 
     // If there are no buddies, and no calls, then, show the dial pad (if you are allowed)
     if(Buddies.length == 0 && callCount == 0 && DisableFreeDial != true){
-        console.warn("You have no buddies, will show the Dial Screen rather");
-        if(UiCustomDialButton == true){
-            if(typeof web_hook_dial_out !== 'undefined') {
-                web_hook_dial_out(null);
-            }
+        if(activeTab == "contacts"){
+            $("#myContacts").append(BuildMobileEmptyState("fa-address-book", GetUiText("mobile_no_contacts", "No contacts", null)));
+            SetMobilePaneEmptyState("#myContacts", true);
         } else {
-            ShowDial();
+            console.warn("You have no buddies, will show the Dial Screen rather");
+            if(UiCustomDialButton == true){
+                if(typeof web_hook_dial_out !== 'undefined') {
+                    web_hook_dial_out(null);
+                }
+            } else {
+                ShowDial();
+            }
         }
         return;
     }
@@ -9916,12 +10281,18 @@ function UpdateBuddyList(){
     for(var b = 0; b < Buddies.length; b++) {
         var buddyObj = Buddies[b];
 
+        if(activeTab == "contacts" && buddyObj.type != "contact"){
+            continue;
+        }
+
         if(filter && filter.length >= 1){
-            // Perform Filter Display
             var display = false;
-            if(buddyObj.CallerIDName && buddyObj.CallerIDName.toLowerCase().indexOf(filter.toLowerCase()) > -1 ) display = true;
-            if(buddyObj.ExtNo && buddyObj.ExtNo.toLowerCase().indexOf(filter.toLowerCase()) > -1 ) display = true;
-            if(buddyObj.Desc && buddyObj.Desc.toLowerCase().indexOf(filter.toLowerCase()) > -1 ) display = true;
+            var extenVal = SanitizePhoneSearch(buddyObj.ExtNo);
+            var c1Val = SanitizePhoneSearch(buddyObj.ContactNumber1);
+            var mVal = SanitizePhoneSearch(buddyObj.MobileNumber);
+            if(extenVal != "" && extenVal.indexOf(filter) > -1 ) display = true;
+            if(c1Val != "" && c1Val.indexOf(filter) > -1 ) display = true;
+            if(mVal != "" && mVal.indexOf(filter) > -1 ) display = true;
             if(!display) continue;
         }
 
@@ -9942,6 +10313,10 @@ function UpdateBuddyList(){
                 continue;
             }
         }
+        if(IsCallFirstContactMode() && buddyObj.AllowAutoDelete == true && (buddyObj.type == "extension" || buddyObj.type == "xmpp")){
+            hiddenBuddies++;
+            continue;
+        }
 
         var classStr = (buddyObj.IsSelected)? "buddySelected" : "buddy";
         if(buddyObj.type == "extension") { 
@@ -9957,7 +10332,7 @@ function UpdateBuddyList(){
             if(buddyObj.EnableSubscribe != true) friendlyState = (buddyObj.Desc)? buddyObj.Desc : "";
             var autDeleteStatus = "";
             if(buddyObj.AllowAutoDelete == true) autDeleteStatus = "<i class=\"fa fa-clock-o\"></i> ";
-            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"SelectBuddy('"+ buddyObj.identity +"', 'extension')\">";
+            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"OpenBuddyFromContacts('"+ buddyObj.identity +"')\">";
             html += "<span id=\"contact-"+ buddyObj.identity +"-missed\" class=missedNotifyer style=\""+ ((buddyObj.missed && buddyObj.missed > 0)? "" : "display:none") +"\">"+ buddyObj.missed +"</span>";
             html += "<div id=\"contact-"+ buddyObj.identity +"-picture\" class=buddyIcon style=\"background-image: url('"+ getPicture(buddyObj.identity, buddyObj.type) +"')\"></div>";
             html += (buddyObj.Pinned)? "<span class=pinnedBuddy><i class=\"fa fa-thumb-tack\"></i></span>" : "";
@@ -9970,6 +10345,7 @@ function UpdateBuddyList(){
             html += "<div id=\"contact-"+ buddyObj.identity +"-presence\" class=presenceText>"+ friendlyState +"</div>";
             html += "</div>";
             $("#myContacts").append(html);
+            visibleEntryCount ++;
         } else if(buddyObj.type == "xmpp") { 
             var friendlyState = buddyObj.presenceText;
             var autDeleteStatus = "";
@@ -9980,7 +10356,7 @@ function UpdateBuddyList(){
                 return '&' + table[chr] + ';';
             });
             
-            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"SelectBuddy('"+ buddyObj.identity +"', 'extension')\">";
+            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"OpenBuddyFromContacts('"+ buddyObj.identity +"')\">";
             html += "<span id=\"contact-"+ buddyObj.identity +"-missed\" class=missedNotifyer style=\""+ ((buddyObj.missed && buddyObj.missed > 0)? "" : "display:none") +"\">"+ buddyObj.missed +"</span>";
             html += "<div id=\"contact-"+ buddyObj.identity +"-picture\" class=buddyIcon style=\"background-image: url('"+ getPicture(buddyObj.identity, buddyObj.type) +"')\"></div>";
             html += (buddyObj.Pinned)? "<span class=pinnedBuddy><i class=\"fa fa-thumb-tack\"></i></span>" : "";
@@ -9994,22 +10370,27 @@ function UpdateBuddyList(){
             html += "<div id=\"contact-"+ buddyObj.identity +"-chatstate-menu\" class=presenceText style=\"display:none\"><i class=\"fa fa-commenting-o\"></i> "+ buddyObj.CallerIDName +" "+ lang.is_typing +"...</div>";
             html += "</div>";
             $("#myContacts").append(html);
+            visibleEntryCount ++;
         } else if(buddyObj.type == "contact") { 
-            var autDeleteStatus = "";
-            if(buddyObj.AllowAutoDelete == true) autDeleteStatus = "<i class=\"fa fa-clock-o\"></i> ";
-            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"SelectBuddy('"+ buddyObj.identity +"', 'contact')\">";
-            html += "<span id=\"contact-"+ buddyObj.identity +"-missed\" class=missedNotifyer style=\""+ ((buddyObj.missed && buddyObj.missed > 0)? "" : "display:none") +"\">"+ buddyObj.missed +"</span>";
-            html += "<div id=\"contact-"+ buddyObj.identity +"-picture\" class=buddyIcon style=\"background-image: url('"+ getPicture(buddyObj.identity, buddyObj.type) +"')\"></div>";
-            html += (buddyObj.Pinned)? "<span class=pinnedBuddy><i class=\"fa fa-thumb-tack\"></i></span>" : "";
-            html += "<div class=contactNameText><i class=\"fa fa-address-card\"></i> "+ buddyObj.CallerIDName +"</div>";
-            html += "<div id=\"contact-"+ buddyObj.identity +"-datetime\" class=contactDate>"+ autDeleteStatus + ""+ displayDateTime +"</div>";
-            html += "<div class=presenceText>"+ buddyObj.Desc +"</div>";
+            var dialNumber = GetBuddyDialNumber(buddyObj);
+            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class=\""+ classStr +" contactCompact\">";
+            html += "<div class=contactCompactMain>";
+            html += "<div class=contactCompactName style=\"user-select:text\">"+ buddyObj.CallerIDName +"</div>";
+            html += "<div class=contactCompactNumber style=\"user-select:text\">"+ dialNumber +"</div>";
+            html += "</div>";
+            html += "<div class=contactCompactActions>";
+            if(dialNumber != ""){
+                html += "<button class=\"roundButtons contactCompactCall\" title=\""+ lang.audio_call +"\" onclick=\"event.stopPropagation(); DialByLine('audio', '"+ buddyObj.identity +"', '"+ dialNumber +"');\"><i class=\"fa fa-phone\"></i></button>";
+            }
+            html += "<button class=\"roundButtons contactCompactMenu\" title=\""+ lang.menu +"\" onclick=\"event.stopPropagation(); ShowContactQuickMenu(this, '"+ buddyObj.identity +"');\"><i class=\"fa fa-ellipsis-v\"></i></button>";
+            html += "</div>";
             html += "</div>";
             $("#myContacts").append(html);
+            visibleEntryCount ++;
         } else if(buddyObj.type == "group"){ 
             var autDeleteStatus = "";
             if(buddyObj.AllowAutoDelete == true) autDeleteStatus = "<i class=\"fa fa-clock-o\"></i> ";
-            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"SelectBuddy('"+ buddyObj.identity +"', 'group')\">";
+            var html = "<div id=\"contact-"+ buddyObj.identity +"\" class="+ classStr +" onclick=\"OpenBuddyFromContacts('"+ buddyObj.identity +"')\">";
             html += "<span id=\"contact-"+ buddyObj.identity +"-missed\" class=missedNotifyer style=\""+ ((buddyObj.missed && buddyObj.missed > 0)? "" : "display:none") +"\">"+ buddyObj.missed +"</span>";
             html += "<div id=\"contact-"+ buddyObj.identity +"-picture\" class=buddyIcon style=\"background-image: url('"+ getPicture(buddyObj.identity, buddyObj.type) +"')\"></div>";
             html += (buddyObj.Pinned)? "<span class=pinnedBuddy><i class=\"fa fa-thumb-tack\"></i></span>" : "";
@@ -10018,28 +10399,27 @@ function UpdateBuddyList(){
             html += "<div class=presenceText>"+ buddyObj.Desc +"</div>";
             html += "</div>";
             $("#myContacts").append(html);
+            visibleEntryCount ++;
         }
     }
-    if(hiddenBuddies > 0){
-        console.warn("Auto Delete Buddies not shown", hiddenBuddies);
-        var html = "<div id=hiddenBuddies class=hiddenBuddiesText>("+ lang.sort_no_showing.replace("{0}", hiddenBuddies) +")</div>";
-        $("#myContacts").append(html);
-        $("#hiddenBuddies").on("click", function(){
-            HideAutoDeleteBuddies = false;
-            // Show now, but leave default set in storage
-            UpdateBuddyList();
-        });
-    }
-
 
     // Make Select
     // ===========
-    for(var b = 0; b < Buddies.length; b++) {
-        if(Buddies[b].IsSelected) {
-            SelectBuddy(Buddies[b].identity, Buddies[b].type);
-            break;
+    if(IsCallFirstContactMode() == false){
+        for(var b = 0; b < Buddies.length; b++) {
+            if(Buddies[b].IsSelected) {
+                SelectBuddy(Buddies[b].identity, Buddies[b].type);
+                break;
+            }
         }
     }
+    if(callCount == 0 && visibleEntryCount == 0){
+        $("#myContacts").append(BuildMobileEmptyState("fa-address-book", GetUiText("mobile_no_contacts", "No contacts", null)));
+        SetMobilePaneEmptyState("#myContacts", true);
+    }
+
+    // Presence changes can alter online extension count shown in registration label.
+    ApplyRegistrationStatusText();
 }
 function AddBuddyMessageStream(buddyObj) {
 
@@ -10223,7 +10603,7 @@ function AddBuddyMessageStream(buddyObj) {
 
 
 }
-function RemoveBuddyMessageStream(buddyObj, days){
+function RemoveBuddyMessageStream(buddyObj, days, preserveStream){
     // use days to specify how many days back must the records be cleared
     // eg: 30, will only remove records older than 30 day from now
     // and leave the buddy in place.
@@ -10286,8 +10666,10 @@ function RemoveBuddyMessageStream(buddyObj, days){
         // Remove From UI
         $("#stream-"+ buddyObj.identity).remove();
 
-        // Remove Stream (CDRs & Messages etc)
-        localDB.removeItem(buddyObj.identity + "-stream");
+        if(!preserveStream){
+            // Remove Stream (CDRs & Messages etc)
+            localDB.removeItem(buddyObj.identity + "-stream");
+        }
 
         // Remove Buddy
         var json = JSON.parse(localDB.getItem(profileUserID + "-Buddies"));
@@ -10310,12 +10692,12 @@ function RemoveBuddyMessageStream(buddyObj, days){
     UpdateBuddyList();
 
     // Remove Call Recordings
-    if(stream && stream.DataCollection && stream.DataCollection.length >= 1){
+    if(!preserveStream && stream && stream.DataCollection && stream.DataCollection.length >= 1){
         DeleteCallRecordings(buddyObj.identity, stream);
     }
     
     // Remove QOS Data
-    if(stream && stream.DataCollection && stream.DataCollection.length >= 1){
+    if(!preserveStream && stream && stream.DataCollection && stream.DataCollection.length >= 1){
         DeleteQosData(buddyObj.identity, stream);
     }
 }
@@ -10545,6 +10927,23 @@ function SelectBuddy(buddy) {
     // Save Selected
     localDB.setItem("SelectedBuddy", buddy);
 }
+function OpenBuddyFromContacts(buddy){
+    var buddyObj = FindBuddyByIdentity(buddy);
+    if(buddyObj == null) return;
+
+    // In mobile call-centric mode, clicking a contact should call, not open chat.
+    if(buddyObj.type == "group") return;
+
+    var dialNumber = GetBuddyDialNumber(buddyObj);
+    if(dialNumber != ""){
+        DialByLine("audio", buddyObj.identity, dialNumber);
+        return;
+    }
+
+    if(IsCallFirstContactMode() == false){
+        SelectBuddy(buddyObj.identity);
+    }
+}
 function CloseBuddy(buddy){
     // Lines and Buddies (Left)
     $(".buddySelected").each(function () {
@@ -10584,9 +10983,9 @@ function RemoveBuddy(buddy){
 function DoRemoveBuddy(buddy){
     for(var b = 0; b < Buddies.length; b++) {
         if(Buddies[b].identity == buddy) {
-            RemoveBuddyMessageStream(Buddies[b]);
+            // Keep recent call stream when deleting a contact.
+            RemoveBuddyMessageStream(Buddies[b], null, Buddies[b].type == "contact");
             UnsubscribeBuddy(Buddies[b]);
-            if(Buddies[b].type == "xmpp") XmppRemoveBuddyFromRoster(Buddies[b]);
             Buddies.splice(b, 1);
             break;
         }
@@ -10716,6 +11115,10 @@ function RefreshStream(buddyObj, filter) {
 
     $.each(json.DataCollection, function (i, item) {
 
+        if(item.ItemType == "MSG" && EnableTextMessaging != true){
+            return true;
+        }
+
         var IsToday = moment.utc(item.ItemDate.replace(" UTC", "")).isSame(moment.utc(), "day");
         var DateTime = moment.utc(item.ItemDate.replace(" UTC", "")).local().calendar(null, { sameElse: DisplayDateFormat });
         if(IsToday) DateTime = moment.utc(item.ItemDate.replace(" UTC", "")).local().format(DisplayTimeFormat);
@@ -10778,14 +11181,6 @@ function RefreshStream(buddyObj, filter) {
                 messageString += "</tr></table>";
 
                 // Update any received messages
-                if(buddyObj.type == "xmpp") {
-                    var streamVisible = $("#stream-"+ buddyObj.identity).is(":visible");
-                    if (streamVisible && !item.Read) {
-                        console.log("Buddy stream is now visible, marking XMPP message("+ item.ItemId +") as read")
-                        MarkMessageRead(buddyObj, item.ItemId);
-                        XmppSendDisplayReceipt(buddyObj, item.ItemId);
-                    }
-                }
 
             }
             $("#contact-" + buddyObj.identity + "-ChatHistory").prepend(messageString);
@@ -11773,156 +12168,26 @@ function ShowEmojiBar(buddy){
     updateScroll(buddy);
 }
 function ShowDictate(buddy){
-    var buddyObj = FindBuddyByIdentity(buddy);
-    if(buddyObj == null){
-        return;
-    }
-
-    if(buddyObj.recognition != null){
-        buddyObj.recognition.abort();
-        buddyObj.recognition = null;
-    }
-    try {
-        // Limitation: This object can only be made once on the page
-        // Generally this is fine, as you can only really dictate one message at a time.
-        // It will use the most recently created object.
-        var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        buddyObj.recognition = new SpeechRecognition();
-    }
-    catch(e) {
-        console.error(e);
-        Alert(lang.alert_speech_recognition, lang.speech_recognition);
-        return;
-    }
-
-    var instructions = $("<div/>");
-    var messageContainer = $("#contact-"+ buddy +"-dictate-message");
-    var textarea = $("#contact-"+ buddy +"-ChatMessage");
-
-    buddyObj.recognition.continuous = true;
-    buddyObj.recognition.onstart = function() { 
-        instructions.html("<i class=\"fa fa-microphone\" style=\"font-size: 21px\"></i><i class=\"fa fa-cog fa-spin\" style=\"font-size:10px; vertical-align:text-bottom; margin-left:2px\"></i> "+ lang.im_listening);
-        updateScroll(buddy);
-    }
-    buddyObj.recognition.onspeechend = function() {
-        instructions.html(lang.msg_silence_detection);
-        window.setTimeout(function(){
-            messageContainer.hide();
-            updateScroll(buddy);
-        }, 1000);
-    }
-    buddyObj.recognition.onerror = function(event) {
-        if(event.error == 'no-speech') {
-            instructions.html(lang.msg_no_speech);
-        }
-        else {
-            if(buddyObj.recognition){
-                console.warn("SpeechRecognition Error: ", event);
-                buddyObj.recognition.abort();
-            }
-            buddyObj.recognition = null;
-        }
-        window.setTimeout(function(){
-            messageContainer.hide();
-            updateScroll(buddy);
-        }, 1000);
-    }
-    buddyObj.recognition.onresult = function(event) {
-        var transcript = event.results[event.resultIndex][0].transcript;
-        if((event.resultIndex == 1 && transcript == event.results[0][0].transcript) == false) {
-            if($.trim(textarea.val()).endsWith(".") || $.trim(textarea.val()) == "") {
-                if(transcript == "\r" || transcript == "\n" || transcript == "\r\n" || transcript == "\t"){
-                    // WHITESPACE ONLY
-                }
-                else {
-                    transcript = $.trim(transcript);
-                    transcript = transcript.replace(/^./, " "+ transcript[0].toUpperCase());
-                }
-            }
-            console.log("Dictate:", transcript);
-            textarea.val(textarea.val() + transcript);
-        }
-    }
-
-    messageContainer.empty();
-    messageContainer.append(instructions);
-    messageContainer.show();
-
-    updateScroll(buddy);
-
-    buddyObj.recognition.start();
+    // Legacy chat dictate UI removed.
+    return;
 }
 
 // My Profile
 // ==========
 function ShowMyProfile(){
-    CloseUpSettings();
-
-    $("#myContacts").hide();
-    $("#searchArea").hide();
-    $("#actionArea").empty();
-
-    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>"
-
-    html += "<div border=0 class=UiSideField>";
-
-    // SIP Account
-    if(EnableAccountSettings == true){
-        html += "<div class=UiTextHeading onclick=\"ToggleHeading(this,'Configure_Extension_Html')\"><i class=\"fa fa-user-circle-o UiTextHeadingIcon\" style=\"background-color:#a93a3a\"></i> "+ lang.account +"</div>"
-    }
-    var AccountHtml =  "<div id=Configure_Extension_Html style=\"display:none\">";
+    return;
+    html += "<div class=configExtensionHeader>";
+    html += "<div class=configExtensionTitle><i class=\"fa fa-cogs\"></i> "+ lang.configure_extension +"</div>";
+    return;
+    var AccountHtml =  "<div id=Configure_Extension_Html style=\"display:"+ ((EnableAccountSettings == true)? "block" : "none") +"\">";
     AccountHtml += "<div class=UiText>"+ lang.asterisk_server_address +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_wssServer class=UiInputText type=text placeholder='"+ lang.eg_asterisk_server_address +"' value='"+ getDbItem("wssServer", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.websocket_port +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_WebSocketPort class=UiInputText type=text placeholder='"+ lang.eg_websocket_port +"' value='"+ getDbItem("WebSocketPort", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.websocket_path +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_ServerPath class=UiInputText type=text placeholder='"+ lang.eg_websocket_path +"' value='"+ getDbItem("ServerPath", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.full_name +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_profileName class=UiInputText type=text placeholder='"+ lang.eg_full_name +"' value='"+ getDbItem("profileName", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.sip_domain +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_SipDomain class=UiInputText type=text placeholder='"+ lang.eg_sip_domain +"' value='"+ getDbItem("SipDomain", "") +"'></div>";
-
+    return;
     AccountHtml += "<div class=UiText>"+ lang.sip_username +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_SipUsername class=UiInputText type=text placeholder='"+ lang.eg_sip_username +"' value='"+ getDbItem("SipUsername", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.sip_password +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_SipPassword class=UiInputText type=password placeholder='"+ lang.eg_sip_password +"' value='"+ getDbItem("SipPassword", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.subscribe_voicemail +":</div>";
-    AccountHtml += "<div><input type=checkbox id=Configure_Account_Voicemail_Subscribe "+ ((VoiceMailSubscribe == true)? "checked" : "") +"><label for=Configure_Account_Voicemail_Subscribe>"+ lang.yes +"</label></div>";
-
+    AccountHtml += "<div><input id=Configure_Account_SipUsername class=UiInputText type=text autocomplete=off autocorrect=off autocapitalize=off spellcheck=false placeholder='"+ lang.eg_sip_username +"' value='"+ getDbItem("SipUsername", "") +"'></div>";
+    return;
     AccountHtml += "<div id=Voicemail_Did_row style=\"display:"+ ((VoiceMailSubscribe == true)? "unset" : "none") +"\">";
     AccountHtml += "<div class=UiText style=\"margin-left:20px\">"+ lang.voicemail_did +":</div>";
     AccountHtml += "<div style=\"margin-left:20px\"><input id=Configure_Account_Voicemail_Did class=UiInputText type=text placeholder='"+ lang.eg_internal_subscribe_extension +"' value='"+ getDbItem("VoicemailDid", "") +"'></div>";
-    AccountHtml += "</div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.chat_engine +":</div>";
-
-    AccountHtml += "<ul style=\"list-style-type:none\">"
-    AccountHtml += "<li><input type=radio name=chatEngine id=chat_type_sip "+ ((ChatEngine == "XMPP")? "" : "checked") +"><label for=chat_type_sip>SIP</label>"
-    AccountHtml += "<li><input type=radio name=chatEngine id=chat_type_xmpp "+ ((ChatEngine == "XMPP")? "checked" : "") +"><label for=chat_type_xmpp>XMPP</label>"
-    AccountHtml += "</ul>"
-
-    AccountHtml += "<div id=RowChatEngine_xmpp style=\"display:"+ ((ChatEngine == "XMPP")? "unset" : "none") +"\">";
-
-    AccountHtml += "<div class=UiText>"+ lang.xmpp_server_address +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_xmpp_address class=UiInputText type=text placeholder='"+ lang.eg_xmpp_server_address +"' value='"+ getDbItem("XmppServer", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>XMPP "+ lang.websocket_port +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_xmpp_port class=UiInputText type=text placeholder='"+ lang.eg_websocket_port +"' value='"+ getDbItem("XmppWebsocketPort", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>XMPP "+ lang.websocket_path +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_xmpp_path class=UiInputText type=text placeholder='"+ lang.eg_websocket_path +"' value='"+ getDbItem("XmppWebsocketPath", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>XMPP "+ lang.sip_domain +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_xmpp_domain class=UiInputText type=text placeholder='"+ lang.eg_sip_domain +"' value='"+ getDbItem("XmppDomain", "") +"'></div>";
-
-    AccountHtml += "<div class=UiText>"+ lang.extension_number +":</div>";
-    AccountHtml += "<div><input id=Configure_Account_profileUser class=UiInputText type=text placeholder='"+ lang.eg_internal_subscribe_extension +"' value='"+ getDbItem("profileUser", "") +"'></div>";
     AccountHtml += "</div>";
 
     AccountHtml += "</div>";
@@ -11931,7 +12196,7 @@ function ShowMyProfile(){
     // 2 Audio & Video
     html += "<div class=UiTextHeading onclick=\"ToggleHeading(this,'Audio_Video_Html')\"><i class=\"fa fa fa-video-camera UiTextHeadingIcon\" style=\"background-color:#208e3c\"></i> "+ lang.audio_video +"</div>"
 
-    var AudioVideoHtml = "<div id=Audio_Video_Html style=\"display:none\">";
+    var AudioVideoHtml = "<div id=Audio_Video_Html style=\"display:"+ ((EnableAccountSettings == true)? "none" : "block") +"\">";
 
     AudioVideoHtml += "<div class=UiText>"+ lang.speaker +":</div>";
     AudioVideoHtml += "<div style=\"text-align:center\"><select id=playbackSrc style=\"width:100%\"></select></div>";
@@ -12044,6 +12309,7 @@ function ShowMyProfile(){
     html += "</div>";
 
     html += "<div class=UiWindowButtonBar id=ButtonBar></div>";
+    html += "</div>";
 
     $("#actionArea").html(html);
 
@@ -12052,8 +12318,6 @@ function ShowMyProfile(){
     buttons.push({
         text: lang.save,
         action: function(){
-
-            var chatEng = ($("#chat_type_sip").is(':checked'))? "SIMPLE" : "XMPP";
 
             if(EnableAccountSettings){
                 if($("#Configure_Account_wssServer").val() == "") {
@@ -12080,24 +12344,6 @@ function ShowMyProfile(){
                     console.warn("Validation Failed");
                     return;
                 }
-                if(chatEng == "XMPP"){
-                    if($("#Configure_Account_xmpp_address").val() == "") {
-                        console.warn("Validation Failed");
-                        return;
-                    } 
-                    if($("#Configure_Account_xmpp_port").val() == "") {
-                        console.warn("Validation Failed");
-                        return;
-                    }
-                    if($("#Configure_Account_xmpp_domain").val() == "") {
-                        console.warn("Validation Failed");
-                        return;
-                    }
-                    if($("#Configure_Account_profileUser").val() == "") {
-                        console.warn("Validation Failed");
-                        return;
-                    }
-                }
             }
 
             // The profileUserID identifies users
@@ -12111,17 +12357,12 @@ function ShowMyProfile(){
                 localDB.setItem("profileName", $("#Configure_Account_profileName").val());
                 localDB.setItem("SipDomain", $("#Configure_Account_SipDomain").val());
                 localDB.setItem("SipUsername", $("#Configure_Account_SipUsername").val());
-                localDB.setItem("SipPassword", $("#Configure_Account_SipPassword").val());
+                normalizedSipAuth = NormalizeSipPasswordAndType($("#Configure_Account_SipPassword").val(), null);
+                localDB.setItem("SipPassword", normalizedSipAuth.password);
+                localDB.setItem("SipPasswordType", normalizedSipAuth.type);
                 localDB.setItem("VoiceMailSubscribe", ($("#Configure_Account_Voicemail_Subscribe").is(':checked'))? "1" : "0");
                 localDB.setItem("VoicemailDid", $("#Configure_Account_Voicemail_Did").val());
 
-                localDB.setItem("ChatEngine", chatEng);
-
-                localDB.setItem("XmppServer", $("#Configure_Account_xmpp_address").val());
-                localDB.setItem("XmppWebsocketPort", $("#Configure_Account_xmpp_port").val());
-                localDB.setItem("XmppWebsocketPath", $("#Configure_Account_xmpp_path").val());
-                localDB.setItem("XmppDomain", $("#Configure_Account_xmpp_domain").val());
-                localDB.setItem("profileUser", $("#Configure_Account_profileUser").val());
             }
     
             // 2 Audio & Video
@@ -12186,7 +12427,7 @@ function ShowMyProfile(){
     buttons.push({
         text: lang.cancel,
         action: function(){
-            ShowContacts();
+            ShowTab(returnTab);
         }
     });
     $.each(buttons, function(i,obj){
@@ -12201,16 +12442,6 @@ function ShowMyProfile(){
     window.setTimeout(function(){
         // Account
         if(EnableAccountSettings){
-            $("#chat_type_sip").change(function(){
-                if($("#chat_type_sip").is(':checked')){
-                    $("#RowChatEngine_xmpp").hide();
-                }
-            });
-            $("#chat_type_xmpp").change(function(){
-                if($("#chat_type_xmpp").is(':checked')){
-                    $("#RowChatEngine_xmpp").show();
-                }
-            });
             $("#Configure_Account_Voicemail_Subscribe").change(function(){
                 if($("#Configure_Account_Voicemail_Subscribe").is(':checked')){
                     $("#Voicemail_Did_row").show();
@@ -13064,12 +13295,7 @@ function ChangeSettings(lineNum, obj){
 
                     HidePopup();
             
-                    // First Stop Recording the call
-                    var mustRestartRecording = false;
-                    if(session.data.mediaRecorder && session.data.mediaRecorder.state == "recording"){
-                        StopRecording(lineNum, true);
-                        mustRestartRecording = true;
-                    }
+                    // Call-screen recording controls are removed.
             
                     // Stop Monitoring
                     if(lineObj.LocalSoundMeter) lineObj.LocalSoundMeter.stop();
@@ -13092,10 +13318,8 @@ function ChangeSettings(lineNum, obj){
                                 console.log("Switching Audio Track : "+ RTCRtpSender.track.label + " to "+ newMediaTrack.label);
                                 RTCRtpSender.track.stop(); // Must stop, or this mic will stay in use
                                 RTCRtpSender.replaceTrack(newMediaTrack).then(function(){
-                                    // Start Recording again
-                                    if(mustRestartRecording) StartRecording(lineNum);
-                                    // Monitor Adio Stream
-                                    lineObj.LocalSoundMeter = StartLocalAudioMediaMonitoring(lineNum, session);
+                                    // Call stats UI removed; do not re-init meter/chart monitoring.
+                                    lineObj.LocalSoundMeter = null;
                                 }).catch(function(e){
                                     console.error("Error replacing track: ", e);
                                 });
@@ -13372,7 +13596,6 @@ function chatOnkeydown(event, obj, buddy) {
     } else{
         // Consult the chatstates
         var buddyObj = FindBuddyByIdentity(buddy);
-        if(buddyObj != null && buddyObj.type == "xmpp") XmppStartComposing(buddyObj);
     }
 }
 function chatOnInput(event, obj, buddy) {
@@ -13419,9 +13642,7 @@ function ReformatMessage(str) {
     return msg;
 }
 function getPicture(buddy, typestr, ignoreCache){
-    var avatars = defaultAvatars.split(",");
-    var rndInt = Math.floor(Math.random() * avatars.length);
-    var defaultImg = hostingPrefix + "" + imagesDirectory + "" + avatars[rndInt].trim();
+    var defaultImg = hostingPrefix + "icons/phone.svg";
     if(buddy == "profilePicture"){
         // Special handling for profile image
         var dbImg = localDB.getItem("profilePicture");
@@ -14308,6 +14529,29 @@ function Prompt(messageStr, TitleStr, FieldText, defaultValue, dataType, placeho
 function PopupMenu(obj, menu){
     console.log("Show Popup Menu");
 
+    function bindPopupDismissHandlers(){
+        $(document).off(".popupMenuGlobal");
+        $(window).off(".popupMenuGlobal");
+
+        $(document).on("mousedown.popupMenuGlobal touchstart.popupMenuGlobal", function(event){
+            if(menuObj == null) return;
+            var target = event.target;
+            if($(target).closest(".popupMenuList").length > 0) return;
+            if(popupAnchorEl && (target === popupAnchorEl || $.contains(popupAnchorEl, target))) return;
+            HidePopup();
+        });
+        $(document).on("keydown.popupMenuGlobal", function(event){
+            if(menuObj == null) return;
+            if(event.key === "Escape" || event.keyCode === 27){
+                event.preventDefault();
+                HidePopup();
+            }
+        });
+        $(window).on("resize.popupMenuGlobal scroll.popupMenuGlobal", function(){
+            if(menuObj != null) HidePopup();
+        });
+    }
+
     // Close any menu that may already be open
     if(menuObj != null){
         menuObj.menu("destroy");
@@ -14316,12 +14560,14 @@ function PopupMenu(obj, menu){
         menuObj = null;
     }
 
-    var x = $(obj).offset().left - $(document).scrollLeft();
-    var y = $(obj).offset().top - $(document).scrollTop();
-    var w = $(obj).outerWidth()
-    var h = $(obj).outerHeight()
+    var anchorEl = $(obj).get(0);
+    if(!anchorEl) return;
+    popupAnchorEl = anchorEl;
+    var anchorRect = anchorEl.getBoundingClientRect();
 
     menuObj = $("<ul></ul>");
+    menuObj.append("<li value=\"__close__\" class=\"popupMenuCloseItem\"><div><span class=\"fa fa-times ui-icon\"></span>Close</div></li>");
+    menuObj.append("<li><div>-</div></li>");
     if(menu && menu.items){
         $.each(menu.items, function(i, item){
             var header = (item.isHeader == true)? " class=\"ui-widget-header\"" : "";
@@ -14334,16 +14580,23 @@ function PopupMenu(obj, menu){
             }
         });
     }
-    menuObj.append("<li><div>-</div></li>");
     menuObj.append("<li><div style=\"text-align:center; padding-right: 2em\">"+ lang.cancel +"</div></li>");
 
-    // Attach UL to body
+    // Attach to body and use fixed viewport coordinates for scale-safe positioning.
     menuObj.appendTo(document.body);
+    menuObj.addClass("popupMenuList");
 
     // Create Menu
     menuObj.menu({});
 
     // Event wireup
+    menuObj.on("menuselect.popupInternal", function(event, ui){
+        var id = ui.item.attr("value");
+        if(id == "__close__"){
+            HidePopup();
+            return false;
+        }
+    });
     if(menu && menu.selectEvent){
         menuObj.on("menuselect", menu.selectEvent);
     }
@@ -14355,26 +14608,54 @@ function PopupMenu(obj, menu){
     });
     if(menu && menu.autoFocus == true) menuObj.focus();
 
-    // Final Positions
-    var menuWidth = menuObj.outerWidth()
-    var left = x-((menuWidth/2)-(w/2));
-    if(left + menuWidth + 10 > window.innerWidth){
-        left = window.innerWidth - menuWidth - 10;
+    // Final Positions: clamp inside left phone pane and viewport.
+    var containerRect = null;
+    var leftPane = $("#leftContent").get(0);
+    if(leftPane) containerRect = leftPane.getBoundingClientRect();
+    if(!containerRect){
+        var phonePane = $("#Phone").get(0);
+        if(phonePane) containerRect = phonePane.getBoundingClientRect();
     }
-    if(left < 0) left = 0;
-    menuObj.css("left",  left + "px");
+    if(!containerRect){
+        containerRect = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    }
 
-    var menuHeight = menuObj.outerHeight()
-    var top = y+h;
-    if(top + menuHeight + 10 > window.innerHeight){
-        top = window.innerHeight - menuHeight - 10;
+    menuObj.css({ position: "fixed", left: "0px", top: "0px", maxWidth: Math.max(180, Math.floor(containerRect.right - containerRect.left - 16)) + "px" });
+
+    var menuWidth = menuObj.outerWidth();
+    var menuHeight = menuObj.outerHeight();
+
+    var paneMinLeft = Math.max(8, Math.floor(containerRect.left + 8));
+    var paneMaxLeft = Math.min(Math.floor(window.innerWidth - menuWidth - 8), Math.floor(containerRect.right - menuWidth - 8));
+    if(paneMaxLeft < paneMinLeft) paneMaxLeft = paneMinLeft;
+
+    // Right-aligned: anchor menu right edge to trigger right edge.
+    var left = Math.floor(anchorRect.right - menuWidth);
+    if(left < paneMinLeft) left = paneMinLeft;
+    if(left > paneMaxLeft) left = paneMaxLeft;
+
+    var paneMinTop = Math.max(8, Math.floor(containerRect.top + 8));
+    var paneMaxTop = Math.min(Math.floor(window.innerHeight - menuHeight - 8), Math.floor(containerRect.bottom - menuHeight - 8));
+    if(paneMaxTop < paneMinTop) paneMaxTop = paneMinTop;
+
+    var top = Math.floor(anchorRect.bottom + 4);
+    if(top > paneMaxTop){
+        top = Math.floor(anchorRect.top - menuHeight - 4);
     }
-    if(top < 0) top = 0;
-    menuObj.css("top", top + "px");
+    if(top < paneMinTop) top = paneMinTop;
+    if(top > paneMaxTop) top = paneMaxTop;
+
+    menuObj.css({ left: left + "px", top: top + "px" });
+    bindPopupDismissHandlers();
 
 }
 
 function HidePopup(timeout){
+    function cleanupPopupState(){
+        popupAnchorEl = null;
+        $(document).off(".popupMenuGlobal");
+        $(window).off(".popupMenuGlobal");
+    }
     if(timeout){
         window.setTimeout(function(){
             if(menuObj != null){
@@ -14389,6 +14670,7 @@ function HidePopup(timeout){
                 catch(e){}
                 menuObj = null;
             }
+            cleanupPopupState();
         }, timeout);
     } else {
         if(menuObj != null){
@@ -14403,6 +14685,7 @@ function HidePopup(timeout){
             catch(e){}
             menuObj = null;
         }
+        cleanupPopupState();
     }
 }
 
@@ -14445,972 +14728,18 @@ DetectDevices();
 window.setInterval(function(){
     DetectDevices();
 }, 10000);
-
-// =================================================================================
-
-function onStatusChange(status) {
-    // Strophe.ConnectionStatus = status;
-    if (status == Strophe.Status.CONNECTING) {
-        console.log('XMPP is connecting...');
-    } 
-    else if (status == Strophe.Status.CONNFAIL) {
-        console.warn('XMPP failed to connect.');
-    } 
-    else if (status == Strophe.Status.DISCONNECTING) {
-        console.log('XMPP is disconnecting.');
-    } 
-    else if (status == Strophe.Status.DISCONNECTED) {
-        console.log('XMPP is disconnected.');
-        
-        // Keep connected
-        window.setTimeout(function(){
-            // reconnectXmpp();
-        }, 5 * 1000);
-    } 
-    else if (status == Strophe.Status.CONNECTED) {
-        console.log('XMPP is connected!');
-
-        // Re-publish my vCard
-        XmppSetMyVcard();
-
-        // Get buddies
-        XmppGetBuddies();
-
-        XMPP.ping = window.setTimeout(function(){
-            XmppSendPing();
-        }, 45 * 1000);
-    }
-    else {
-        console.log('XMPP is: ', Strophe.Status);
-    }
-}
-
-function XmppSendPing(){
-    // return;
-
-    if(!XMPP || XMPP.connected == false) reconnectXmpp();
-
-    var iq_request = $iq({"type":"get", "id":XMPP.getUniqueId(), "to":XmppDomain, "from":XMPP.jid});
-    iq_request.c("ping", {"xmlns":"urn:xmpp:ping"});
-
-    XMPP.sendIQ(iq_request, function (result){
-        // console.log("XmppSendPing Response: ", result);
-    }, function(e){
-        console.warn("Error in Ping", e);
-    }, 30 * 1000);
-
-    XMPP.ping = window.setTimeout(function(){
-        XmppSendPing();
-    }, 45 * 1000);
-    // TODO: Make this is a setting
-}
-
-// XMPP Presence
-// =============
-function XmppSetMyPresence(str, desc, updateVcard){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    // ["away", "chat", "dnd", "xa"] => ["Away", "Available", "Busy", "Gone"]
-
-    console.log("Setting My Own Presence to: "+ str + "("+ desc +")");
-
-    if(desc == "") desc = lang.default_status;
-    SetStatusMessage(str, "fa-comments", true);
-
-    var pres_request = $pres({"id": XMPP.getUniqueId(), "from": XMPP.jid });
-    pres_request.c("show").t(str);
-    if(desc && desc != ""){
-        pres_request.root();
-        pres_request.c("status").t(desc);
-    }
-    if(updateVcard == true){
-        var base64 = getPicture("profilePicture");
-        var imgBase64 = base64.split(",")[1];
-        var photoHash = $.md5(imgBase64);
-
-        pres_request.root();
-        pres_request.c("x", {"xmlns": "vcard-temp:x:update"});
-        if(photoHash){
-            pres_request.c("photo", {}, photoHash);
+window.setInterval(function(){
+    for(var i = 0; i < Lines.length; i++){
+        var lineObj = Lines[i];
+        if(!lineObj || !lineObj.SipSession || !lineObj.SipSession.data) continue;
+        if(lineObj.SipSession.data.teardownComplete === true) continue;
+        if(lineObj.SipSession.state == SIP.SessionState.Terminated){
+            console.warn("Watchdog cleanup terminated line:", lineObj.LineNumber);
+            if(!lineObj.SipSession.data.reasonText) lineObj.SipSession.data.reasonText = "Session Terminated";
+            if(!lineObj.SipSession.data.reasonCode) lineObj.SipSession.data.reasonCode = 16;
+            if(!lineObj.SipSession.data.terminateby) lineObj.SipSession.data.terminateby = "them";
+            teardownSession(lineObj);
         }
     }
+}, 1000);
 
-    XMPP.sendPresence(pres_request, function (result){
-        // console.log("XmppSetMyPresence Response: ", result);
-    }, function(e){
-        console.warn("Error in XmppSetMyPresence", e);
-    }, 30 * 1000);
-}
-function onPresenceChange(presence) {
-    // console.log('onPresenceChange', presence);
-
-    var from = presence.getAttribute("from");
-    var to = presence.getAttribute("to");
-
-    var subscription = presence.getAttribute("subscription");
-    var type = (presence.getAttribute("type"))? presence.getAttribute("type") : "presence"; // subscribe | subscribed | unavailable
-    var pres = "";
-    var status = "";
-    var xmlns = "";
-    Strophe.forEachChild(presence, "show", function(elem) {
-        pres = elem.textContent;
-    });
-    Strophe.forEachChild(presence, "status", function(elem) {
-        status = elem.textContent;
-    });
-    Strophe.forEachChild(presence, "x", function(elem) {
-        xmlns = elem.getAttribute("xmlns");
-    });
-
-    var fromJid = Strophe.getBareJidFromJid(from);
-
-    // Presence notification from me to me
-    if(from == to){
-        // Either my vCard updated, or my Presence updated
-        return true;
-    }
-
-    // Find the buddy this message is coming from
-    var buddyObj = FindBuddyByJid(fromJid);
-    if(buddyObj == null) {
-
-        // TODO: What to do here?
-
-        console.warn("Buddy Not Found: ", fromJid);
-        return true;
-    }
-
-    if(type == "subscribe"){
-        // <presence xmlns="jabber:client" type="subscribe" from="58347g3721h~800@...com" id="1" subscription="both" to="58347g3721h~100@...com"/>
-        // <presence xmlns="jabber:client" type="subscribe" from="58347g3721h~800@...com" id="1" subscription="both" to="58347g3721h~100@...com"/>
-        
-        // One of your buddies is requestion subscription
-        console.log("Presence: "+ buddyObj.CallerIDName +" requesting subscrption");
-
-        XmppConfirmSubscription(buddyObj);
-
-        // Also Subscribe to them
-        XmppSendSubscriptionRequest(buddyObj);
-
-        UpdateBuddyList();
-        return true;
-    }
-    if(type == "subscribed"){
-        // One of your buddies has confimed subscription
-        console.log("Presence: "+ buddyObj.CallerIDName +" confimed subscrption");
-
-        UpdateBuddyList();
-        return true;
-    }
-    if(type == "unavailable"){
-        // <presence xmlns="jabber:client" type="unavailable" from="58347g3721h~800@...com/63zy33arw5" to="yas43lag8l@...com"/>
-        console.log("Presence: "+ buddyObj.CallerIDName +" unavailable");
-
-        UpdateBuddyList();
-        return true;
-    }
-
-    if(xmlns == "vcard-temp:x:update"){
-        // This is a presence update for the picture change
-        console.log("Presence: "+ buddyObj.ExtNo +" - "+ buddyObj.CallerIDName +" vCard change");
-
-        // Should check if the hash is different, could have been a non-picture change..
-        // However, either way you would need to update the vCard, as there isnt a awy to just get the picture
-        XmppGetBuddyVcard(buddyObj);
-        
-        UpdateBuddyList();
-    }
-
-    if(pres != "") {
-        // This is a regulare 
-        console.log("Presence: "+ buddyObj.ExtNo +" - "+ buddyObj.CallerIDName +" is now: "+ pres +"("+ status +")");
-
-        buddyObj.presence = pres;
-        buddyObj.presenceText = (status == "")? lang.default_status : status;
-
-        UpdateBuddyList();
-    }
-
-    return true;
-}
-function XmppConfirmSubscription(buddyObj){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var pres_request = $pres({"to": buddyObj.jid, "from": XMPP.jid, "type": "subscribed"});
-    XMPP.sendPresence(pres_request);
-    // Responses are handled in the main handler
-}
-function XmppSendSubscriptionRequest(buddyObj){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var pres_request = $pres({"to": buddyObj.jid, "from":XMPP.jid, "type": "subscribe" });
-    XMPP.sendPresence(pres_request);
-    // Responses are handled in the main handler
-}
-
-// XMPP Roster
-// ===========
-function XmppRemoveBuddyFromRoster(buddyObj){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var iq_request = $iq({"type":"set", "id":XMPP.getUniqueId(), "from":XMPP.jid});
-    iq_request.c("query", {"xmlns": "jabber:iq:roster"});
-    iq_request.c("item", {"jid": buddyObj.jid, "subscription":"remove"});
-    if(buddyObj.jid == null){
-        console.warn("Missing JID", buddyObj);
-        return;
-    }
-    console.log("Removing "+ buddyObj.CallerIDName +"  from roster...")
-
-    XMPP.sendIQ(iq_request, function (result){
-        // console.log(result);
-    });
-}
-function XmppAddBuddyToRoster(buddyObj){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var iq_request = $iq({"type":"set", "id":XMPP.getUniqueId(), "from":XMPP.jid});
-    iq_request.c("query", {"xmlns": "jabber:iq:roster"});
-    iq_request.c("item", {"jid": buddyObj.jid, "name": buddyObj.CallerIDName});
-    if(buddyObj.jid == null){
-        console.warn("Missing JID", buddyObj);
-        return;
-    }
-    console.log("Adding "+ buddyObj.CallerIDName +"  to roster...")
-
-    XMPP.sendIQ(iq_request, function (result){
-        // console.log(result);
-        XmppGetBuddyVcard(buddyObj);
-
-        XmppSendSubscriptionRequest(buddyObj);
-    });
-}
-
-function XmppGetBuddies(){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var iq_request = $iq({"type":"get", "id":XMPP.getUniqueId(), "from":XMPP.jid});
-    iq_request.c("query", {"xmlns":"jabber:iq:roster"});
-    console.log("Getting Buddy List (roster)...")
-
-    XMPP.sendIQ(iq_request, function (result){
-        // console.log("XmppGetBuddies Response: ", result);
-
-        // Clear out only XMPP
-
-        Strophe.forEachChild(result, "query", function(query) {
-            Strophe.forEachChild(query, "item", function(buddyItem) {
-
-                // console.log("Register Buddy", buddyItem);
-
-                // <item xmlns="jabber:iq:roster" jid="58347g3721h~800@xmpp-eu-west-1.innovateasterisk.com" name="Alfredo Dixon" subscription="both"/>
-                // <item xmlns="jabber:iq:roster" jid="58347g3721h~123456@conference.xmpp-eu-west-1.innovateasterisk.com" name="Some Group Name" subscription="both"/>
-
-                var jid = buddyItem.getAttribute("jid");
-                var displayName = buddyItem.getAttribute("name");
-                var node = Strophe.getNodeFromJid(jid);
-                var buddyDid = node;
-                if(XmppRealm != "" && XmppRealmSeparator !="") {
-                    buddyDid = node.split(XmppRealmSeparator,2)[1];
-                }
-                var ask = (buddyItem.getAttribute("ask"))? buddyItem.getAttribute("ask") : "none";
-                var sub = (buddyItem.getAttribute("subscription"))? buddyItem.getAttribute("subscription") : "none";
-                var isGroup = (jid.indexOf("@"+ XmppChatGroupService +".") > -1);
-
-                var buddyObj = FindBuddyByJid(jid);
-                if(buddyObj == null){
-                    // Create Cache
-                    if(isGroup == true){
-                        console.log("Adding roster (group):", buddyDid, "-", displayName);
-                        buddyObj = MakeBuddy("group", false, false, false, displayName, buddyDid, jid, false, buddyDid, false, false);
-                    }
-                    else {
-                        console.log("Adding roster (xmpp):", buddyDid, "-", displayName);
-                        buddyObj = MakeBuddy("xmpp", false, false, true, displayName, buddyDid, jid, false, buddyDid, false, false);
-                    }
-
-                    // RefreshBuddyData(buddyObj);
-                    XmppGetBuddyVcard(buddyObj);
-                }
-                else {
-                    // Buddy cache exists
-                    console.log("Existing roster item:", buddyDid, "-", displayName);
-
-                    // RefreshBuddyData(buddyObj);
-                    XmppGetBuddyVcard(buddyObj);
-                }
-
-            });
-        });
-
-        // Update your own status, and get the status of others
-        XmppSetMyPresence(getDbItem("XmppLastPresence", "chat"), getDbItem("XmppLastStatus", ""), true);
-
-        // Populate the buddy list
-        UpdateBuddyList();
-
-    }, function(e){
-        console.warn("Error Getting Roster", e);
-    }, 30 * 1000);
-}
-function onBuddySetRequest(iq){
-    console.log('onBuddySetRequest', iq);
-
-    // <iq xmlns="jabber:client" type="result" id="4e9dadc7-145b-4ea2-ae82-3220130231ba" to="yas43lag8l@xmpp-eu-west-1.innovateasterisk.com/4gte25lhkh">
-    //     <query xmlns="jabber:iq:roster" ver="1386244571">
-    //          <item jid="800@xmpp-eu-west-1.innovateasterisk.com" name="Alfredo Dixon" subscription="both"/>
-    //     </query>
-    // </iq>
-
-    return true;
-}
-function onBuddyUpdate(iq){
-
-    return true;
-}
-function RefreshBuddyData(buddyObj){
-
-    // Get vCard
-    
-    return;
-
-    // Get Last Activity
-    var iq_request = $iq({"type":"get", "id":XMPP.getUniqueId(), "to":buddyObj.jid, "from":XMPP.jid});
-    iq_request.c("query", {"xmlns":"jabber:iq:last"});
-    XMPP.sendIQ(iq_request, function (result){
-        console.log("jabber:iq:last Response: ", result);
-
-        if(result.children[0].getAttribute("seconds")){
-            var seconds = Number(result.children[0].getAttribute("seconds"));
-            lastActivity = moment().utc().subtract(seconds, 'seconds').format("YYYY-MM-DD HH:mm:ss UTC");
-    
-            UpdateBuddyActivity(buddyObj.identity, lastActivity);
-        }
-
-    }, function(e){
-        console.warn("Error in jabber:iq:last", e);
-    }, 30 * 1000);
-
-}
-
-// Profile (vCard)
-// ===============
-function XmppGetMyVcard(){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var iq_request = $iq({"type" : "get", "id" : XMPP.getUniqueId(), "from" : XMPP.jid});
-    iq_request.c("vCard", {"xmlns" : "vcard-temp"});
-
-    XMPP.sendIQ(iq_request, function (result){
-        console.log("XmppGetMyVcard Response: ", result);
-
-
-
-    }, function(e){
-        console.warn("Error in XmppGetMyVcard", e);
-    }, 30 * 1000);
-}
-function XmppSetMyVcard(){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var profileVcard = getDbItem("profileVcard", null);
-    if(profileVcard == null || profileVcard == ""){
-        console.warn("No vCard created yet");
-        return;
-    }
-    profileVcard = JSON.parse(profileVcard);
-
-    var base64 = getPicture("profilePicture");
-    var imgBase64 = base64.split(",")[1];
-
-    var iq_request = $iq({"type" : "set", "id" : XMPP.getUniqueId(), "from" : XMPP.jid});
-    iq_request.c("vCard", {"xmlns" : "vcard-temp"});
-    iq_request.c("FN", {}, profileName);
-    iq_request.c("TITLE", {}, profileVcard.TitleDesc);
-    iq_request.c("TEL");
-    iq_request.c("NUMBER", {}, profileUser);
-    iq_request.up();
-    iq_request.c("TEL");
-    iq_request.c("CELL", {}, profileVcard.Mobile);
-    iq_request.up();
-    iq_request.c("TEL");
-    iq_request.c("VOICE", {}, profileVcard.Number1);
-    iq_request.up();
-    iq_request.c("TEL");
-    iq_request.c("FAX", {}, profileVcard.Number2);
-    iq_request.up();
-    iq_request.c("EMAIL");
-    iq_request.c("USERID", {}, profileVcard.Email);
-    iq_request.up();
-    iq_request.c("PHOTO");
-    iq_request.c("TYPE", {}, "image/webp"); // image/png
-    iq_request.c("BINVAL", {}, imgBase64);
-    iq_request.up();
-    iq_request.c("JABBERID", {}, Strophe.getBareJidFromJid(XMPP.jid));
-
-    console.log("Sending vCard update");
-    XMPP.sendIQ(iq_request, function (result){
-        // console.log("XmppSetMyVcard Response: ", result);
-    }, function(e){
-        console.warn("Error in XmppSetMyVcard", e);
-    }, 30 * 1000);
-}
-function XmppGetBuddyVcard(buddyObj){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    if(buddyObj == null) return;
-    if(buddyObj.jid == null) return;
-
-    var iq_request = $iq({"type" : "get", "id" : XMPP.getUniqueId(), "from" : XMPP.jid, "to": buddyObj.jid});
-    iq_request.c("vCard", {"xmlns" : "vcard-temp"});
-    XMPP.sendIQ(iq_request, function (result){
-
-        var jid = result.getAttribute("from");
-        console.log("Got vCard for: "+ jid);
-
-        var buddyObj = FindBuddyByJid(jid);
-        if(buddyObj == null) {
-            console.warn("Received a vCard for non-existing buddy", jid)
-            return;
-        }
-
-        var imgBase64 = "";
-
-        Strophe.forEachChild(result, "vCard", function(vcard) {
-            Strophe.forEachChild(vcard, null, function(element) {
-                if(element.tagName == "FN"){
-                    buddyObj.CallerIDName = element.textContent;
-                }
-                if(element.tagName == "TITLE"){
-                    buddyObj.Desc = element.textContent;
-                }
-                if(element.tagName == "JABBERID"){
-                    if(element.textContent != jid){
-                        console.warn("JID does not match: ", element.textContent, jid);
-                    }
-                }
-                if(element.tagName == "TEL"){
-                    Strophe.forEachChild(element, "NUMBER", function(ExtNo) {
-                        // Voip Number (Subscribe)
-                        if(ExtNo.textContent != buddyObj.ExtNo){
-                            console.warn("Subscribe Extension does not match: ", ExtNo.textContent, buddyObj.ExtNo);
-                        }
-                    });
-                    Strophe.forEachChild(element, "CELL", function(cell) {
-                        // Mobile
-                        buddyObj.MobileNumber = cell.textContent;
-                    });
-                    Strophe.forEachChild(element, "VOICE", function(Alt1) {
-                        // Alt1
-                        buddyObj.ContactNumber1 = Alt1.textContent;
-                    });
-                    Strophe.forEachChild(element, "FAX", function(Alt2) {
-                        // Alt2
-                        buddyObj.ContactNumber2 = Alt2.textContent;
-                    });
-                }
-                if(element.tagName == "EMAIL"){
-                    Strophe.forEachChild(element, "USERID", function(email) {
-                        buddyObj.Email = email.textContent;
-                    });
-                }
-                if(element.tagName == "PHOTO"){
-                    Strophe.forEachChild(element, "BINVAL", function(base64) {
-                        imgBase64 = "data:image/webp;base64,"+ base64.textContent;  // data:image/png;base64,
-                    });
-                }
-            });
-        });
-
-        // Save To DB
-        var buddyJson = {};
-        var itemId = -1;
-        var json = JSON.parse(localDB.getItem(profileUserID + "-Buddies"));
-        $.each(json.DataCollection, function (i, item) {
-            if(item.uID == buddyObj.identity){
-                buddyJson = item;
-                itemId = i;
-                return false;
-            }
-        });
-
-        if(itemId != -1){
-
-            buddyJson.MobileNumber = buddyObj.MobileNumber;
-            buddyJson.ContactNumber1 = buddyObj.ContactNumber1;
-            buddyJson.ContactNumber2 = buddyObj.ContactNumber2;
-            buddyJson.DisplayName = buddyObj.CallerIDName;
-            buddyJson.Description = buddyObj.Desc;
-            buddyJson.Email = buddyObj.Email;
-
-            json.DataCollection[itemId] = buddyJson;
-            localDB.setItem(profileUserID + "-Buddies", JSON.stringify(json));
-        }
-
-        if(imgBase64 != ""){
-            // console.log(buddyObj);
-            console.log("Buddy: "+  buddyObj.CallerIDName + " picture updated");
-
-            localDB.setItem("img-"+ buddyObj.identity + "-"+ buddyObj.type, imgBase64);
-            $("#contact-"+ buddyObj.identity +"-picture-main").css("background-image", 'url('+ getPicture(buddyObj.identity, buddyObj.type, true) +')');
-        }
-        UpdateBuddyList();
-
-    }, function(e){
-        console.warn("Error in XmppGetBuddyVcard", e);
-    }, 30 * 1000);
-}
-
-// XMPP Messaging
-// ==============
-function onMessage(message){
-    // console.log('onMessage', message);
-
-    var from = message.getAttribute("from");
-    var fromJid = Strophe.getBareJidFromJid(from);
-    var to = message.getAttribute("to");
-    var messageId = message.getAttribute("id");
-
-    // Determin Buddy
-    var buddyObj = FindBuddyByJid(fromJid);
-    if(buddyObj == null) {
-        // You don't appear to be a buddy of mine
-
-        // TODO: Handle this
-        console.warn("Spam!"); // LOL :)
-        return true;
-    }
-
-    var isDelayed = false;
-    var DateTime = utcDateNow();
-    Strophe.forEachChild(message, "delay", function(elem) {
-        // Delay message received
-        if(elem.getAttribute("xmlns") == "urn:xmpp:delay"){
-            isDelayed = true;
-            DateTime = moment(elem.getAttribute("stamp")).utc().format("YYYY-MM-DD HH:mm:ss UTC");
-        }
-    });
-    var originalMessage = "";
-    Strophe.forEachChild(message, "body", function(elem) {
-        // For simplicity, this code is assumed to take the last body
-        originalMessage = elem.textContent;
-    });
-
-
-    // chatstate
-    var chatstate = "";
-    Strophe.forEachChild(message, "composing", function(elem) {
-        if(elem.getAttribute("xmlns") == "http://jabber.org/protocol/chatstates"){
-            chatstate = "composing";
-        }
-    });
-    Strophe.forEachChild(message, "paused", function(elem) {
-        if(elem.getAttribute("xmlns") == "http://jabber.org/protocol/chatstates"){
-            chatstate = "paused";
-        }
-    });
-    Strophe.forEachChild(message, "active", function(elem) {
-        if(elem.getAttribute("xmlns") == "http://jabber.org/protocol/chatstates"){
-            chatstate = "active";
-        }
-    });
-    if(chatstate == "composing"){
-        if(!isDelayed) XmppShowComposing(buddyObj);
-        return true;
-    }
-    else {
-        XmppHideComposing(buddyObj);
-    }
-
-    // Message Correction
-    var isCorrection = false;
-    var targetCorrectionMsg = "";
-    Strophe.forEachChild(message, "replace", function(elem) {
-        if(elem.getAttribute("xmlns") == "urn:xmpp:message-correct:0"){
-            isCorrection = true;
-            Strophe.forEachChild(elem, "id", function(idElem) {
-                targetCorrectionMsg = idElem.textContent;
-            });
-        }
-    });
-    if(isCorrection && targetCorrectionMsg != "") {
-        console.log("Message "+ targetCorrectionMsg +" for "+ buddyObj.CallerIDName +" was corrected");
-        CorrectMessage(buddyObj, targetCorrectionMsg, originalMessage);
-    }
-
-    // Delivery Events
-    var eventStr = "";
-    var targetDeliveryMsg = "";
-    Strophe.forEachChild(message, "x", function(elem) {
-        if(elem.getAttribute("xmlns") == "jabber:x:event"){
-            // One of the delivery events occured
-            Strophe.forEachChild(elem, "delivered", function(delElem) {
-                eventStr = "delivered";
-            });
-            Strophe.forEachChild(elem, "displayed", function(delElem) {
-                eventStr = "displayed";
-            });
-            Strophe.forEachChild(elem, "id", function(idElem) {
-                targetDeliveryMsg = idElem.textContent;
-            });
-        }
-    });
-    if(eventStr == "delivered" && targetDeliveryMsg != "") {
-        console.log("Message "+ targetDeliveryMsg +" for "+ buddyObj.CallerIDName +" was delivered");
-        MarkDeliveryReceipt(buddyObj, targetDeliveryMsg, true);
-
-        return true;
-    }
-    if(eventStr == "displayed" && targetDeliveryMsg != "") {
-        console.log("Message "+ targetDeliveryMsg +" for "+ buddyObj.CallerIDName +" was displayed");
-        MarkDisplayReceipt(buddyObj, targetDeliveryMsg, true);
-
-        return true;
-    }
-
-    // Messages
-    if(originalMessage == ""){
-        // Not a full message
-    }
-    else {
-        if(messageId) {
-            // Although XMPP does not require message ID's, this application does
-            XmppSendDeliveryReceipt(buddyObj, messageId);
-
-            AddMessageToStream(buddyObj, messageId, "MSG", originalMessage, DateTime)
-            UpdateBuddyActivity(buddyObj.identity);
-            var streamVisible = $("#stream-"+ buddyObj.identity).is(":visible");
-            if (streamVisible) {
-                MarkMessageRead(buddyObj, messageId);
-                XmppSendDisplayReceipt(buddyObj, messageId);
-            }
-            RefreshStream(buddyObj);
-            ActivateStream(buddyObj, originalMessage);
-        }
-        else {
-            console.warn("Sorry, messages must have an id ", message)
-        }
-    }
-
-    return true;
-}
-function XmppShowComposing(buddyObj){
-    console.log("Buddy is composing a message...");
-    $("#contact-"+ buddyObj.identity +"-chatstate").show();
-    $("#contact-"+ buddyObj.identity +"-presence").hide();
-    $("#contact-"+ buddyObj.identity +"-presence-main").hide();
-    $("#contact-"+ buddyObj.identity +"-chatstate-menu").show();
-    $("#contact-"+ buddyObj.identity +"-chatstate-main").show();
-
-    updateScroll(buddyObj.identity);
-}
-function XmppHideComposing(buddyObj){
-    console.log("Buddy composing is done...");
-    $("#contact-"+ buddyObj.identity +"-chatstate").hide();
-    $("#contact-"+ buddyObj.identity +"-chatstate-menu").hide();
-    $("#contact-"+ buddyObj.identity +"-chatstate-main").hide();
-    $("#contact-"+ buddyObj.identity +"-presence").show();
-    $("#contact-"+ buddyObj.identity +"-presence-main").show();
-
-    updateScroll(buddyObj.identity);
-}
-function XmppSendMessage(buddyObj,message, messageId, thread, markable, type){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    if(!type) type = "normal"; // chat | error | normal | groupchat | headline
-    var msg = $msg({"to": buddyObj.jid, "type": type, "id" : messageId, "from" : XMPP.jid})
-    if(thread && thread != ""){
-        msg.c("thread").t(thread);
-        msg.up();
-    }
-    msg.c("body").t(message); 
-    // XHTML-IM
-    msg.up();
-    msg.c("active", {"xmlns": "http://jabber.org/protocol/chatstates"});
-    msg.up();
-    msg.c("x", {"xmlns": "jabber:x:event"});
-    msg.c("delivered");
-    msg.up();
-    msg.c("displayed");
-
-    console.log("sending message...");
-    buddyObj.chatstate = "active";
-    if(buddyObj.chatstateTimeout){
-        window.clearTimeout(buddyObj.chatstateTimeout);
-    }
-    buddyObj.chatstateTimeout = null;
-
-    try{
-        XMPP.send(msg);
-        MarkMessageSent(buddyObj, messageId, false);
-    }
-    catch(e){
-        MarkMessageNotSent(buddyObj, messageId, false);
-    }
-}
-function XmppStartComposing(buddyObj, thread){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    if(buddyObj.jid == null || buddyObj.jid == "") return;
-
-    if(buddyObj.chatstateTimeout){
-        window.clearTimeout(buddyObj.chatstateTimeout);
-    }
-    buddyObj.chatstateTimeout = window.setTimeout(function(){
-        XmppPauseComposing(buddyObj, thread);
-    }, 10 * 1000);
-
-    if(buddyObj.chatstate && buddyObj.chatstate == "composing") return;
-
-    var msg = $msg({"to": buddyObj.jid, "from" : XMPP.jid})
-    if(thread && thread != ""){
-        msg.c("thread").t(thread);
-        msg.up();
-    }
-    msg.c("composing", {"xmlns": "http://jabber.org/protocol/chatstates"});
-
-    console.log("you are composing a message...")
-    buddyObj.chatstate = "composing";
-
-    XMPP.send(msg);
-}
-function XmppPauseComposing(buddyObj, thread){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    if(buddyObj.jid == null || buddyObj.jid == "") return;
-
-    if(buddyObj.chatstate && buddyObj.chatstate == "paused") return;
-
-    var msg = $msg({"to": buddyObj.jid, "from" : XMPP.jid})
-    if(thread && thread != ""){
-        msg.c("thread").t(thread);
-        msg.up();
-    }
-    msg.c("paused", {"xmlns": "http://jabber.org/protocol/chatstates"});
-
-    console.log("You have paused your message...");
-    buddyObj.chatstate = "paused";
-    if(buddyObj.chatstateTimeout){
-        window.clearTimeout(buddyObj.chatstateTimeout);
-    }
-    buddyObj.chatstateTimeout = null;
-
-    XMPP.send(msg);
-}
-function XmppSendDeliveryReceipt(buddyObj, id){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var msg = $msg({"to": buddyObj.jid, "from" : XMPP.jid});
-    msg.c("x", {"xmlns": "jabber:x:event"});
-    msg.c("delivered");
-    msg.up();
-    msg.c("id").t(id);
-
-    console.log("sending delivery notice for "+ id +"...");
-
-    XMPP.send(msg);
-}
-function XmppSendDisplayReceipt(buddyObj, id){
-    if(!XMPP || XMPP.connected == false) {
-        console.warn("XMPP not connected");
-        return;
-    }
-
-    var msg = $msg({"to": buddyObj.jid, "from" : XMPP.jid});
-    msg.c("x", {"xmlns": "jabber:x:event"});
-    msg.c("displayed");
-    msg.up();
-    msg.c("id").t(id);
-
-    console.log("sending display notice for "+ id +"...");
-
-    XMPP.send(msg);
-}
-
-// XMPP Other
-// ==========
-function onPingRequest(iq){
-    // Handle Ping Pong
-    // <iq type="get" id="86-14" from="localhost" to="websocketuser@localhost/cc9fd219" >
-    //     <ping xmlns="urn:xmpp:ping"/>
-    // </iq>
-    var id = iq.getAttribute("id");
-    var to = iq.getAttribute("to");
-    var from = iq.getAttribute("from");
-
-    var iq_response = $iq({'type':'result', 'id':id, 'to':from, 'from':to});
-    XMPP.send(iq_response);
-
-    return true;
-}
-function onVersionRequest(iq){
-    // Handle Request for our version etc
-    // <iq xmlns="jabber:client" type="get" id="419-24" to=".../..." from="innovateasterisk.com">
-    //     <query xmlns="jabber:iq:version"/>
-    // </iq>
-    var id = iq.getAttribute("id");
-    var to = iq.getAttribute("to");
-    var from = iq.getAttribute("from");
-
-    var iq_response = $iq({'type':'result', 'id':id, 'to':from, 'from':to});
-    iq_response.c('query', {'xmlns':'jabber:iq:version'});
-    iq_response.c('name', null, 'Browser Phone');
-    iq_response.c('version', null, '0.0.1');
-    iq_response.c('os', null, 'Browser');
-    XMPP.send(iq_response);
-
-    return true;
-}
-
-
-function onInfoQuery(iq){
-    console.log('onInfoQuery', iq);
-
-    // Probably a result
-    return true;
-}
-function onInfoQueryRequest(iq){
-    console.log('onInfoQueryRequest', iq);
-
-    var query = ""; // xml.find("iq").find("query").attr("xmlns");
-    Strophe.forEachChild(iq, "query", function(elem) {
-        query = elem.getAttribute("xmlns");
-    });
-    console.log(query);
-
-    // ??
-    return true;
-}
-function onInfoQueryCommand(iq){
-    console.log('onInfoQueryCommand', iq);
-
-    var query = ""; // xml.find("iq").find("query").attr("xmlns");
-    Strophe.forEachChild(iq, "query", function(elem) {
-        query = elem.getAttribute("xmlns");
-    });
-    console.log(query);
-
-    // ??
-    return true;
-}
-function XMPP_GetGroups(){
-    var iq_request = $iq({"type" : "get", "id" : XMPP.getUniqueId(), "to" : XmppChatGroupService +"."+ XmppDomain, "from" : XMPP.jid});
-    iq_request.c("query", {"xmlns" : "http://jabber.org/protocol/disco#items", "node" : "http://jabber.org/protocol/muc#rooms"});
-
-    XMPP.sendIQ(iq_request, function (result){
-        console.log("GetGroups Response: ", result);
-    }, function(e){
-        console.warn("Error in GetGroups", e);
-    }, 30 * 1000);
-}
-function XMPP_GetGroupMembers(){
-    var iq_request = $iq({"type" : "get", "id" : XMPP.getUniqueId(), "to" : "directors@"+ XmppChatGroupService +"."+ XmppDomain, "from" : XMPP.jid});
-    iq_request.c("query", {"xmlns":"http://jabber.org/protocol/disco#items"});
-
-    XMPP.sendIQ(iq_request, function (result){
-        console.log("GetGroupMembers Response: ", result);
-    }, function(e){
-        console.warn("Error in GetGroupMembers", e);
-    }, 30 * 1000);
-}
-function XMPP_JoinGroup(){
-    var pres_request = $pres({"id" : XMPP.getUniqueId(), "from" : XMPP.jid, "to" : "directors@"+ XmppChatGroupService +"."+ XmppDomain +"/nickname" });
-    pres_request.c("x", {"xmlns" : "http://jabber.org/protocol/muc" });
-
-    XMPP.sendPresence(pres_request, function (result){
-        console.log("JoinGroup Response: ", result);
-    }, function(e){
-        console.warn("Error in Set Presence", e);
-    }, 30 * 1000);
-}
-function XMPP_QueryMix(){
-    var iq_request = $iq({"type" : "get", "id" : XMPP.getUniqueId(), "from" : XMPP.jid});
-    iq_request.c("query", {"xmlns" : "http://jabber.org/protocol/disco#info"});
-
-    XMPP.sendIQ(iq_request, function (result){
-        console.log("XMPP_QueryMix Response: ", result);
-    }, function(e){
-        console.warn("Error in XMPP_QueryMix", e);
-    }, 30 * 1000);
-}
-
-var XMPP = null;
-var reconnectXmpp = function(){
-    console.log("Connect/Reconnect XMPP connection...");
-
-    if(XMPP) XMPP.disconnect("");
-    if(XMPP) XMPP.reset();
-
-    var xmpp_websocket_uri = "wss://"+ XmppServer +":"+ XmppWebsocketPort +""+ XmppWebsocketPath; 
-    var xmpp_username = profileUser +"@"+ XmppDomain; // Xmpp Doesnt like Uppercase 
-    if(XmppRealm != "" && XmppRealmSeparator) xmpp_username = XmppRealm + XmppRealmSeparator + xmpp_username;
-    // may need to add /instanceID
-    xmpp_username = xmpp_username.toLowerCase();
-    var xmpp_password = SipPassword;
-
-    XMPP = null;
-    if(XmppDomain == "" || XmppServer == "" || XmppWebsocketPort == "" || XmppWebsocketPath == ""){
-        console.log("Cannot connect to XMPP: ", XmppDomain, XmppServer, XmppWebsocketPort, XmppWebsocketPath);
-        return;
-    }
-    XMPP = new Strophe.Connection(xmpp_websocket_uri);
-
-    // XMPP.rawInput = function(data){
-    //     console.log('RECV:', data);
-    // }
-    // XMPP.rawOutput = function(data){
-    //     console.log('SENT:', data);
-    // }
-
-    // Information Query
-    XMPP.addHandler(onPingRequest, "urn:xmpp:ping", "iq", "get");
-    XMPP.addHandler(onVersionRequest, "jabber:iq:version", "iq", "get");
-
-    // Presence
-    XMPP.addHandler(onPresenceChange, null, "presence", null);
-    // Message
-    XMPP.addHandler(onMessage, null, "message", null);
-
-    console.log("XMPP connect...");
-
-    XMPP.connect(xmpp_username, xmpp_password, onStatusChange);
-}

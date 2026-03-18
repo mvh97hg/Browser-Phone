@@ -15,12 +15,14 @@
         <meta name="apple-mobile-web-app-capable" content="yes"/>
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f6">
         <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#292929">
-        <link rel="apple-touch-icon" type="image/png" href="icons/512.png">
+        <link rel="apple-touch-icon" type="image/svg+xml" href="icons/phone.svg">
         <link rel="manifest" type="application/manifest+json" href="manifest.json">
         <script type="text/javascript">
             // If you don't want to use a service worker, you can just take this code out.
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register("sw.js").catch(function(error) {
+                navigator.serviceWorker.register("sw.js?v=2026.03.14-ui3", { updateViaCache: 'none' }).then(function(reg){
+                    reg.update();
+                }).catch(function(error) {
                     console.error('Service Worker Error', error);
                 });
             } else {
@@ -32,7 +34,7 @@
         <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
         <meta http-equiv="Expires" content="0"/>
 
-        <link rel="icon" type="image/x-icon" href="favicon.ico">
+        <link rel="icon" type="image/svg+xml" href="icons/phone.svg">
 
         <!-- Styles -->
         <link rel="stylesheet" type="text/css" href="https://dtd6jl0d42sve.cloudfront.net/lib/Normalize/normalize-v8.0.1.css"/>
@@ -40,13 +42,67 @@
         <link rel="stylesheet preload prefetch" type="text/css" as="style" href="https://dtd6jl0d42sve.cloudfront.net/lib/fonts/font_awesome/css/font-awesome.min.css"/>
         <link rel="stylesheet" type="text/css" href="https://dtd6jl0d42sve.cloudfront.net/lib/jquery/jquery-ui-1.13.2.min.css"/>
         <link rel="stylesheet" type="text/css" href="https://dtd6jl0d42sve.cloudfront.net/lib/Croppie/Croppie-2.6.4/croppie.css"/>
-        <link rel="stylesheet" type="text/css" href="phone.min.css"/>
+        <link rel="stylesheet" type="text/css" href="phone.css"/>
 
         <!-- Provisioning -->
         <script type="text/javascript">
+            function parseEmbedConfigFromLocation(){
+                var merged = {};
+                try{
+                    var raw = "";
+                    var hash = (window.location.hash || "").replace(/^#/, "");
+                    var query = (window.location.search || "").replace(/^\?/, "");
+
+                    var pairs = [];
+                    if(hash) pairs = pairs.concat(hash.split("&"));
+                    if(query) pairs = pairs.concat(query.split("&"));
+
+                    for(var i = 0; i < pairs.length; i++){
+                        var part = pairs[i] || "";
+                        if(part.indexOf("bpConfig=") !== 0) continue;
+                        raw = decodeURIComponent(part.substring(9));
+                        break;
+                    }
+
+                    if(raw){
+                        merged = JSON.parse(raw);
+                    }
+                } catch(e){
+                    console.warn("Invalid bpConfig payload", e);
+                }
+
+                if(window.__BrowserPhoneEmbedConfig && typeof window.__BrowserPhoneEmbedConfig === "object"){
+                    for(var key in window.__BrowserPhoneEmbedConfig){
+                        if(Object.prototype.hasOwnProperty.call(window.__BrowserPhoneEmbedConfig, key)){
+                            merged[key] = window.__BrowserPhoneEmbedConfig[key];
+                        }
+                    }
+                }
+
+                if(merged.sip && typeof merged.sip === "object"){
+                    if(merged.sip.wssServer !== undefined) merged.wssServer = merged.sip.wssServer;
+                    if(merged.sip.WebSocketPort !== undefined) merged.WebSocketPort = merged.sip.WebSocketPort;
+                    if(merged.sip.ServerPath !== undefined) merged.ServerPath = merged.sip.ServerPath;
+                    if(merged.sip.SipDomain !== undefined) merged.SipDomain = merged.sip.SipDomain;
+                    if(merged.sip.SipUsername !== undefined) merged.SipUsername = merged.sip.SipUsername;
+                    if(merged.sip.SipPassword !== undefined) merged.SipPassword = merged.sip.SipPassword;
+                }
+
+                return merged;
+            }
+
+            var embeddedPhoneOptions = parseEmbedConfigFromLocation();
+
             // Provision runtime options can go here.
             var phoneOptions = {
-                loadAlternateLang: true
+                loadAlternateLang: false,
+                Language: "en",
+                AppMode: "auto" // auto | standalone | embed
+            }
+            for(var optionKey in embeddedPhoneOptions){
+                if(Object.prototype.hasOwnProperty.call(embeddedPhoneOptions, optionKey)){
+                    phoneOptions[optionKey] = embeddedPhoneOptions[optionKey];
+                }
             }
             // Occurs after the language file is loaded
             var web_hook_on_language_pack_loaded = function(lang){
@@ -159,7 +215,7 @@
     <!-- Loadable Scripts -->
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/jquery/jquery-3.6.1.min.js"></script>
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/jquery/jquery-ui-1.13.2.min.js"></script>
-    <script type="text/javascript" src="phone.min.js"></script>
+        <script type="text/javascript" src="phone.js"></script>
 
     <!-- Deferred Scripts -->
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/jquery/jquery.md5-min.js" defer="true"></script>
@@ -168,6 +224,5 @@
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/FabricJS/fabric-2.4.6.min.js" defer="true"></script>
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/Moment/moment-with-locales-2.24.0.min.js" defer="true"></script>
     <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/Croppie/Croppie-2.6.4/croppie.min.js" defer="true"></script>
-    <script type="text/javascript" src="https://dtd6jl0d42sve.cloudfront.net/lib/XMPP/strophe-1.4.1.umd.min.js" defer="true"></script>
 
 </html>
