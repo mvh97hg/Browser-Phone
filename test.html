@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>test browser phone</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="">
+    </head>
+    <body>
+        <!-- Mount the phone widget -->
+        <div id="phone-container"></div>
+
+        <h1>Browser Phone Click-To-Call Example</h1>
+        <p>Use the buttons below to test the click-to-call functionality:</p>
+
+        <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
+            <h2>Audio Calls</h2>
+            <button onclick="testAudioCall('1001')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 1001</button>
+            <button onclick="testAudioCall('1002')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 1002</button>
+            <button onclick="testAudioCall('5551234567')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 555-1234567</button>
+        </div>
+
+        <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
+            <h2>Video Calls</h2>
+            <button onclick="testVideoCall('1001')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Video Call 1001</button>
+            <button onclick="testVideoCall('1002')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Video Call 1002</button>
+        </div>
+
+        <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
+            <h2>Custom Header Example</h2>
+            <button onclick="testCallWithHeader('1001')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call with Custom Header</button>
+        </div>
+
+        <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px; background: #f0f0f0;">
+            <h2>Call Status</h2>
+            <p id="status">Ready to make a call. Click any button above.</p>
+        </div>
+
+        <script src="lib/browser-phone.js"></script>
+        <script>
+            // Mount the phone widget
+            var phone = BrowserPhone.mount({
+                phoneUrl: 'Phone/index.html',
+                floating: true,
+                startCollapsed: true,
+                expandOnIncomingCall: true,
+                config: {
+                    //Language: 'vi',
+                    wssServer: 'demo.hmv.io.vn',
+                    WebSocketPort: 4443,
+                    SipDomain: 'demo.hmv.io.vn',
+                    ServerPath: '/ws',
+                    SipUsername: '1234',
+                    SipPassword: '118f568479a39baf8dacb3bed2566c77'
+                },
+                onStatusChange: function(status) {
+                    console.log('Status changed:', status);
+                    updateStatus('Registration: ' + (status.registered ? 'Online' : 'Offline'));
+                },
+                onCallEvent: function(event) {
+                    console.log('Call event:', event);
+                    updateStatus('Call event: ' + event.phase);
+                }
+            });
+
+            // Test click-to-call for audio
+            function testAudioCall(number) {
+                var result = phone.clickToCall(number, {
+                    callType: 'audio',
+                    callerName: 'Test Caller',
+                    autoExpand: true
+                });
+                
+                if(result) {
+                    updateStatus('Initiating audio call to: ' + number);
+                } else {
+                    updateStatus('Failed to initiate call to: ' + number);
+                }
+            }
+
+            // Test click-to-call for video
+            function testVideoCall(number) {
+                var result = phone.clickToCall(number, {
+                    callType: 'video',
+                    callerName: 'Test Video Caller',
+                    autoExpand: true
+                });
+                
+                if(result) {
+                    updateStatus('Initiating video call to: ' + number);
+                } else {
+                    updateStatus('Failed to initiate video call to: ' + number);
+                }
+            }
+
+            // Test click-to-call with custom SIP header
+            function testCallWithHeader(number) {
+                var result = phone.clickToCall(number, {
+                    callType: 'audio',
+                    callerName: 'Support Team',
+                    extraHeaders: ['X-CallSource: demo', 'X-Department: Support'],
+                    autoExpand: true
+                });
+                
+                if(result) {
+                    updateStatus('Initiating call with custom headers to: ' + number);
+                } else {
+                    updateStatus('Failed to initiate call to: ' + number);
+                }
+            }
+
+            // Update status display
+            function updateStatus(message) {
+                document.getElementById('status').textContent = message + ' [' + new Date().toLocaleTimeString() + ']';
+            }
+
+            // Initial status
+            updateStatus('Phone widget mounted. Ready to make calls.');
+        </script>
+    </body>
+</html>
