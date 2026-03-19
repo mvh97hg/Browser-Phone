@@ -8,6 +8,7 @@
   "files": [
     "browser-phone.js",
     "browser-phone.min.js",
+    "browser-phone.min.js.map",
     "LIBRARY_API.md",
     "README.md"
   ],
@@ -20,7 +21,12 @@
     "./browser-phone.min": "./browser-phone.min.js"
   },
   "scripts": {
-    "minify": "uglifyjs browser-phone.js -o browser-phone.min.js -c -m"
+    "build:ui": "node scripts/copy-phone-assets.js",
+    "build:embedded": "node scripts/build-embedded-ui.js",
+    "build:combined": "node scripts/build-single-file.js",
+    "build:min": "terser browser-phone.combined.js -c -m -o browser-phone.min.js --source-map \"filename=browser-phone.min.js.map,url=browser-phone.min.js.map\"",
+    "build:all": "npm run build:embedded && npm run build:combined && npm run build:min",
+    "build:release": "npm run build:all"
   },
   "keywords": [
     "webrtc",
@@ -48,11 +54,11 @@
   "engines": {
     "browser": "*"
   },
-  "dependencies": {},
   "peerDependencies": {
     "sip.js": "^0.20.0"
   },
   "devDependencies": {
+    "terser": "^5.46.1",
     "uglify-js": "^3.14.0"
   },
   "libVersion": "1.0.0",

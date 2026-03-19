@@ -9,6 +9,17 @@ Thumbs.db
 .vscode/settings.json
 .vscode
 
+# Node / npm local artifacts
+node_modules/
+lib/node_modules/
+lib/package-lock.json
+
+# Build generated files (should be built locally, not committed)
+lib/embedded-ui-data.js
+lib/browser-phone.combined.js
+lib/browser-phone.min.js
+lib/browser-phone.min.js.map
+
 */.DS_Store
 *.DS_Store
 .DS_Store
