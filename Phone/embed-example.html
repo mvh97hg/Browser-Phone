@@ -9,13 +9,13 @@
     <script src="browser-phone-embed.js"></script>
     <script>
         // Library-style embed bootstrap.
+        // Widget size is automatically set by the library (250px × 425px)
+        // To customize size, use mount options: { width: "300px", height: "500px" }
         BrowserPhoneEmbed.mount({
             floating: true,
             startCollapsed: true,
             expandOnIncomingCall: true,
             phoneUrl: "index.html",
-            width: "250px",
-            height: "425px",
             showStatus: true,
             config: {
                 // Default language for embed is English.
