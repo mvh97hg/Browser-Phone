@@ -860,6 +860,32 @@ $(window).on("online", function(){
     console.warn('Online!');
     ReconnectTransport();
 });
+
+// Handle click-to-call messages from library
+window.addEventListener("message", function(event) {
+    if(!event.data || event.data.action !== "clickToCall") return;
+    
+    var data = event.data.data || {};
+    var numberToDial = data.numberToDial;
+    var callType = data.callType || 'audio';
+    var callerName = data.callerName || null;
+    var extraHeaders = data.extraHeaders || null;
+    
+    if(!numberToDial || numberToDial.trim() === '') {
+        console.warn("Click-to-call: No number to dial");
+        return;
+    }
+    
+    console.log("Click-to-call initiated for:", numberToDial, "Type:", callType);
+    
+    try {
+        // Make the call using DialByLine
+        DialByLine(callType, null, numberToDial, callerName, extraHeaders);
+    } catch(e) {
+        console.error("Click-to-call failed:", e);
+    }
+});
+
 $(window).on("keypress", function(event) {
     // TODO: Add Shortcuts
 
@@ -1376,7 +1402,7 @@ function AddSomeoneWindow(numberStr, nameStr){
     $(".mainTab").removeClass("activeTab");
     $("#actionArea").empty();
 
-    var html = "<div style=\"text-align:right\"><button class=roundButtons onclick=\"ShowContacts()\"><i class=\"fa fa-close\"></i></button></div>";
+    var html = "";
 
     html += "<div border=0 class=UiSideField>";
     html += "<div class=UiText>"+ lang.full_name +":</div>";
@@ -2501,6 +2527,30 @@ function CreateUserAgent() {
         onTransportConnectError(error);
     });
 
+}
+
+function IsTransportReady(){
+    // Check if the transport is stable and ready for re-INVITE operations
+    // This prevents sending re-INVITEs on unstable or newly-established connections
+    // which could cause the re-INVITE to go out on a different port, breaking the dialog
+    if(!userAgent || !userAgent.transport) return false;
+    
+    var transport = userAgent.transport;
+    
+    // Check if transport is actively reconnecting
+    if(transport.attemptingReconnection === true) {
+        console.warn("Transport is reconnecting, cannot send re-INVITE");
+        return false;
+    }
+    
+    // Check if transport has a valid WebSocket connection
+    if(!transport._ws) return false;
+    if(transport._ws.readyState !== WebSocket.OPEN) {
+        console.warn("Transport WebSocket is not OPEN (state:", transport._ws.readyState, ")");
+        return false;
+    }
+    
+    return true;
 }
 
 // Transport Events
@@ -7973,6 +8023,14 @@ function holdSession(lineNum) {
         return;
     }
 
+    // Check transport stability before sending re-INVITE
+    // Re-INVITEs must be sent on the same connection/port to maintain dialog state
+    if(!IsTransportReady()) {
+        console.warn("Transport not ready for hold re-INVITE, deferring:", lineNum);
+        Alert("Cannot place call on hold - network connection unstable. Please try again.");
+        return;
+    }
+
     // Hold must use SIP re-INVITE signaling to keep dialog state aligned with PBX.
 
     console.log("Putting Call on hold:", lineNum);
@@ -8031,6 +8089,14 @@ function unholdSession(lineNum) {
     }
     if(session.data.holdInProgress === true){
         console.log("Hold request already in progress:", lineNum);
+        return;
+    }
+
+    // Check transport stability before sending re-INVITE
+    // Re-INVITEs must be sent on the same connection/port to maintain dialog state
+    if(!IsTransportReady()) {
+        console.warn("Transport not ready for unhold re-INVITE, deferring:", lineNum);
+        Alert("Cannot resume call - network connection unstable. Please try again.");
         return;
     }
 
