@@ -1,0 +1,70 @@
+{
+  "name": "browser-phone",
+  "version": "1.0.0",
+  "description": "A fully-featured WebRTC SIP phone library for embedding in web applications",
+  "main": "browser-phone.js",
+  "browser": "browser-phone.js",
+  "unpkg": "browser-phone.min.js",
+  "files": [
+    "browser-phone.js",
+    "browser-phone.min.js",
+    "LIBRARY_API.md",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "browser": "./browser-phone.js",
+      "require": "./browser-phone.js"
+    },
+    "./browser-phone": "./browser-phone.js",
+    "./browser-phone.min": "./browser-phone.min.js"
+  },
+  "scripts": {
+    "minify": "uglifyjs browser-phone.js -o browser-phone.min.js -c -m"
+  },
+  "keywords": [
+    "webrtc",
+    "sip",
+    "phone",
+    "embedding",
+    "widget",
+    "voip",
+    "calling",
+    "asterisk"
+  ],
+  "author": "Conrad de Wet",
+  "contributors": [
+    "Browser Phone Community"
+  ],
+  "license": "AGPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/InnovateAsterisk/Browser-Phone"
+  },
+  "bugs": {
+    "url": "https://github.com/InnovateAsterisk/Browser-Phone/issues"
+  },
+  "homepage": "https://github.com/InnovateAsterisk/Browser-Phone",
+  "engines": {
+    "browser": "*"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "sip.js": "^0.20.0"
+  },
+  "devDependencies": {
+    "uglify-js": "^3.14.0"
+  },
+  "libVersion": "1.0.0",
+  "appVersion": "0.3.34",
+  "features": {
+    "embedModes": [
+      "floating",
+      "inline"
+    ],
+    "internationalization": true,
+    "webrtc": true,
+    "sipSupport": true,
+    "progressiveWebApp": true
+  }
+}

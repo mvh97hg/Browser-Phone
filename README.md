@@ -28,6 +28,43 @@ Utilize your existing PBX to seamlessly integrate with the advanced [WebRTC](htt
 - Asterisk SFU - Including talker notification and Caller ID
 - Dark Mode & Light Mode - System Setting Detects
 
+## Browser Phone Library
+
+Browser Phone is now available as a reusable `browser-phone` library for embedding calling capabilities into your web applications.
+
+### Library Features
+- **🎯 Multiple Embedding Modes**: Floating widget or inline container
+- **📦 UMD Module Format**: Works with browsers, CommonJS, and ES6 modules
+- **📞 Full API Control**: Mount, expand, collapse, and manage phone widget programmatically
+- **📡 Live Status Tracking**: Real-time registration and call event notifications
+- **🔧 Easy Configuration**: Simple options object for customization
+- **💻 Production Ready**: Minified version for optimal performance (14KB gzipped)
+
+### Quick Embed Example
+```html
+<script src="lib/browser-phone.js"></script>
+<script>
+  BrowserPhone.mount({
+    phoneUrl: 'phone/index.html',
+    floating: true
+  });
+</script>
+```
+
+### Library Resources
+- **API Documentation**: See [`lib/LIBRARY_API.md`](lib/LIBRARY_API.md) for complete reference
+- **Library Files**: 
+  - [`lib/browser-phone.js`](lib/browser-phone.js) - Main library (40KB)
+  - [`lib/browser-phone.min.js`](lib/browser-phone.min.js) - Minified production (14KB gzipped)
+  - [`lib/package.json`](lib/package.json) - NPM metadata and exports
+- **Cleanup Guide**: See [`CLEANUP_GUIDE.md`](CLEANUP_GUIDE.md) for optional code reduction
+
+### Library Usage Modes
+1. **Floating Widget**: Compact phone button in page corner
+2. **Inline Embedding**: Phone embedded directly in page container
+
+See [`lib/LIBRARY_API.md`](lib/LIBRARY_API.md) for detailed examples and complete API reference.
+
 ## Server; Requires
 - Asterisk PBX version 13|16+ (with Websockets and Text Messaging, chan_sip or chan_pjsip)
 
