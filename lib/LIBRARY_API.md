@@ -347,6 +347,39 @@ BrowserPhone.mount({
 
 ---
 
+### Vietnamese Media Configuration
+
+To use Vietnamese UI labels for media controls (Speaker, Microphone, Camera, Ringtone), set:
+
+```javascript
+BrowserPhone.mount({
+  phoneUrl: 'phone/index.html',
+  config: {
+    Language: 'vi',
+
+    // Media behavior
+    AutoGainControl: true,
+    EchoCancellation: true,
+    NoiseSuppression: true,
+
+    // Camera/display preferences
+    FrameRate: 24,
+    AspectRatio: '1.77', // 16:9
+    VideoOrientation: 'rotateY(180deg)'
+  }
+});
+```
+
+Common Vietnamese media labels from `vi.json`:
+- `audio_video`: `Âm thanh & Video`
+- `speaker`: `Loa`
+- `microphone`: `Micro`
+- `camera`: `Camera`
+- `ringtone`: `Nhạc chuông`
+- `ring_device`: `Thiết bị đổ chuông`
+
+---
+
 ## Modes & Layouts
 
 ### Floating Widget Mode (Default)

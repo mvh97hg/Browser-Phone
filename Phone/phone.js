@@ -154,6 +154,7 @@ let NotificationsActive = true; // Always enabled; permission requested at start
 
 let StreamBuffer = parseInt(getDbItem("StreamBuffer", 50));                 // The amount of rows to buffer in the Buddy Stream
 let MaxDataStoreDays = parseInt(getDbItem("MaxDataStoreDays", 0));          // Defines the maximum amount of days worth of data (calls, recordings, messages, etc) to store locally. 0=Stores all data always. >0 Trims n days back worth of data at various events where. 
+let MaxRecentRecords = parseInt(getDbItem("MaxRecentRecords", 1000));        // Maximum number of CDR records to keep per buddy stream for Recents. 0=unlimited.
 let PosterJpegQuality = parseFloat(getDbItem("PosterJpegQuality", 0.6));    // The image quality of the Video Poster images
 let VideoResampleSize = getDbItem("VideoResampleSize", "HD");               // The resample size (height) to re-render video that gets presented (sent). (SD = ???x360 | HD = ???x720 | FHD = ???x1080)
 let RecordingVideoSize = getDbItem("RecordingVideoSize", "HD");             // The size/quality of the video track in the recordings (SD = 640x360 | HD = 1280x720 | FHD = 1920x1080)
@@ -607,6 +608,9 @@ function SearchRecentsByNumber(filter){
         var ownerIdentity = streamOwners[s];
         var ownerBuddy = FindBuddyByIdentity(ownerIdentity);
         var stream = JSON.parse(localDB.getItem(ownerIdentity + "-stream"));
+        if(EnforceRecentRecordLimit(stream)){
+            localDB.setItem(ownerIdentity + "-stream", JSON.stringify(stream));
+        }
         if(stream && stream.DataCollection){
             $.each(stream.DataCollection, function(i, item){
                 if(item.ItemType != "CDR") return;
@@ -680,7 +684,7 @@ function GetRecentCallStatus(cdr){
         return {
             iconClass: "callOut",
             iconSymbol: "fa-long-arrow-up",
-            statusText: "Khong nghe"
+            statusText: (lang && lang.call_noanswer) ? lang.call_noanswer : "No Answer"
         };
     }
 
@@ -861,9 +865,10 @@ $(window).on("online", function(){
     ReconnectTransport();
 });
 
-// Handle click-to-call messages from library
+// Handle programmatic call messages from embedded library
 window.addEventListener("message", function(event) {
-    if(!event.data || event.data.action !== "clickToCall") return;
+    if(!event.data) return;
+    if(event.data.action !== "makeCall" && event.data.action !== "clickToCall") return;
     
     var data = event.data.data || {};
     var numberToDial = data.numberToDial;
@@ -872,17 +877,17 @@ window.addEventListener("message", function(event) {
     var extraHeaders = data.extraHeaders || null;
     
     if(!numberToDial || numberToDial.trim() === '') {
-        console.warn("Click-to-call: No number to dial");
+        console.warn("makeCall: No number to dial");
         return;
     }
     
-    console.log("Click-to-call initiated for:", numberToDial, "Type:", callType);
+    console.log("makeCall initiated for:", numberToDial, "Type:", callType);
     
     try {
-        // Make the call using DialByLine
+        // Make the call using existing call flow (same as widget-initiated call)
         DialByLine(callType, null, numberToDial, callerName, extraHeaders);
     } catch(e) {
-        console.error("Click-to-call failed:", e);
+        console.error("makeCall failed:", e);
     }
 });
 
@@ -1926,9 +1931,9 @@ function InitUi(){
     // Bottom Tabs
     leftHTML += "<tr id=tabBarRow><td class=streamSection style=\"padding:0\">";
     leftHTML += "<div id=bottomTabBar class=mainTabBar>";
-    leftHTML += "<button type=button id=tab-dialpad class=\"mainTab activeTab\" data-label=\"Dialpad\" onclick=\"ShowTab('dialpad')\"><i class=\"fa fa-th mainTabIcon\"></i></button>";
-    leftHTML += "<button type=button id=tab-recents class=mainTab data-label=\"Recents\" onclick=\"ShowTab('recents')\"><i class=\"fa fa-history mainTabIcon\"></i></button>";
-    leftHTML += "<button type=button id=tab-contacts class=mainTab data-label=\"Contacts\" onclick=\"ShowTab('contacts')\"><i class=\"fa fa-address-book mainTabIcon\"></i></button>";
+    leftHTML += `<button type=button id=tab-dialpad class=\"mainTab activeTab\" data-label=\"${lang.dialpad}\" onclick=\"ShowTab('dialpad')\"><i class=\"fa fa-th mainTabIcon\"></i></button>`;
+    leftHTML += `<button type=button id=tab-recents class=\"mainTab\" data-label=\"${lang.recents}\" onclick=\"ShowTab('recents')\"><i class=\"fa fa-history mainTabIcon\"></i></button>`;
+    leftHTML += `<button type=button id=tab-contacts class=\"mainTab\" data-label=\"${lang.contacts}\" onclick=\"ShowTab('contacts')\"><i class=\"fa fa-address-book mainTabIcon\"></i></button>`;
     leftHTML += "</div>";
     
     leftHTML += "</td></tr>";
@@ -5614,6 +5619,32 @@ function InitialiseStream(buddy){
     localDB.setItem(buddy + "-stream", JSON.stringify(template));
     return JSON.parse(localDB.getItem(buddy + "-stream"));
 }
+function EnforceRecentRecordLimit(stream){
+    if(stream == null || stream.DataCollection == null) return false;
+    if(!MaxRecentRecords || MaxRecentRecords <= 0) return false;
+
+    var cdrCount = 0;
+    for(var i = 0; i < stream.DataCollection.length; i++){
+        if(stream.DataCollection[i] && stream.DataCollection[i].ItemType == "CDR") cdrCount++;
+    }
+    if(cdrCount <= MaxRecentRecords) return false;
+
+    var toRemove = cdrCount - MaxRecentRecords;
+    var trimmed = [];
+
+    for(var j = 0; j < stream.DataCollection.length; j++){
+        var item = stream.DataCollection[j];
+        if(item && item.ItemType == "CDR" && toRemove > 0){
+            toRemove--;
+            continue;
+        }
+        trimmed.push(item);
+    }
+
+    stream.DataCollection = trimmed;
+    stream.TotalRows = stream.DataCollection.length;
+    return true;
+}
 function SendChatMessage(buddy) {
     // Legacy chat flow removed.
     return;
@@ -5785,6 +5816,7 @@ function AddCallMessage(buddy, session) {
     console.log("New CDR", newMessageJson);
 
     currentStream.DataCollection.push(newMessageJson);
+    EnforceRecentRecordLimit(currentStream);
     currentStream.TotalRows = currentStream.DataCollection.length;
     localDB.setItem(buddy + "-stream", JSON.stringify(currentStream));
 

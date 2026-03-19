@@ -1,4 +1,7 @@
 {
+    "dialpad" : "Dialpad",
+    "recents" : "Recents",
+    "contacts" : "Contacts",
     "create_group" : "Create Group",
     "add_contact" : "Add Contact",
     "add_someone" : "Add Someone",

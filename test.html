@@ -12,12 +12,12 @@
         <!-- Mount the phone widget -->
         <div id="phone-container"></div>
 
-        <h1>Browser Phone Click-To-Call Example</h1>
-        <p>Use the buttons below to test the click-to-call functionality:</p>
+        <h1>Browser Phone makeCall Example</h1>
+        <p>Use the buttons below to test the makeCall functionality:</p>
 
         <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
             <h2>Audio Calls</h2>
-            <button onclick="testAudioCall('1001')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 1001</button>
+            <button onclick="testAudioCall('1235')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 1001</button>
             <button onclick="testAudioCall('1002')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 1002</button>
             <button onclick="testAudioCall('5551234567')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call 555-1234567</button>
         </div>
@@ -30,7 +30,7 @@
 
         <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
             <h2>Custom Header Example</h2>
-            <button onclick="testCallWithHeader('1001')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call with Custom Header</button>
+            <button onclick="testCallWithHeader('1235')" style="padding: 10px 20px; margin: 5px; cursor: pointer;">Call with Custom Header</button>
         </div>
 
         <div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px; background: #f0f0f0;">
@@ -40,17 +40,17 @@
 
         <script src="lib/browser-phone.js"></script>
         <script>
-            // Mount the phone widget
-            var phone = BrowserPhone.mount({
+            // Mount the phone widget first
+            var widget = BrowserPhone.mount({
                 phoneUrl: 'Phone/index.html',
                 floating: true,
                 startCollapsed: true,
                 expandOnIncomingCall: true,
                 config: {
-                    //Language: 'vi',
+                    Language: 'vi',
                     wssServer: 'demo.hmv.io.vn',
                     WebSocketPort: 4443,
-                    SipDomain: 'demo.hmv.io.vn',
+                    //SipDomain: 'demo.hmv.io.vn',
                     ServerPath: '/ws',
                     SipUsername: '1234',
                     SipPassword: '118f568479a39baf8dacb3bed2566c77'
@@ -65,13 +65,12 @@
                 }
             });
 
-            // Test click-to-call for audio
+            // Use global API style: var phone = BrowserPhone
+            var phone = BrowserPhone;
+
+            // Test makeCall for audio (default)
             function testAudioCall(number) {
-                var result = phone.clickToCall(number, {
-                    callType: 'audio',
-                    callerName: 'Test Caller',
-                    autoExpand: true
-                });
+                var result = widget.makeCall(number, ['X-Agent: web-demo']);
                 
                 if(result) {
                     updateStatus('Initiating audio call to: ' + number);
@@ -80,13 +79,9 @@
                 }
             }
 
-            // Test click-to-call for video
+            // Test makeCall for video
             function testVideoCall(number) {
-                var result = phone.clickToCall(number, {
-                    callType: 'video',
-                    callerName: 'Test Video Caller',
-                    autoExpand: true
-                });
+                var result = phone.makeCall(number, ['X-Agent: web-demo-video'], 'video');
                 
                 if(result) {
                     updateStatus('Initiating video call to: ' + number);
@@ -95,14 +90,9 @@
                 }
             }
 
-            // Test click-to-call with custom SIP header
+            // Test makeCall with custom SIP headers
             function testCallWithHeader(number) {
-                var result = phone.clickToCall(number, {
-                    callType: 'audio',
-                    callerName: 'Support Team',
-                    extraHeaders: ['X-CallSource: demo', 'X-Department: Support'],
-                    autoExpand: true
-                });
+                var result = phone.makeCall(number, ['X-Ticket-ID: #12345', 'X-Agent: hungmv']);
                 
                 if(result) {
                     updateStatus('Initiating call with custom headers to: ' + number);
