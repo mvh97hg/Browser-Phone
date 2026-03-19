@@ -53,6 +53,125 @@ const phone = BrowserPhone.mount({
 
 ---
 
+## Single-File Embedded UI Distribution
+
+**New in v1.0.0:** Browser Phone can be used as a single minified file with all UI assets embedded.
+
+### What is Embedded UI?
+
+The standard distribution includes:
+- `browser-phone.min.js` (1.2 MB, ~300 KB gzipped) - Contains the entire Phone UI, CSS, JavaScript, icons, and language packs as a data URI
+
+This means you **don't need any external files** - just one JavaScript file!
+
+### Using Embedded UI
+
+Simply load the minified file and don't specify `phoneUrl`:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My App with Phone</title>
+</head>
+<body>
+    <div id="phone-widget"></div>
+
+    <!-- Just one file needed! -->
+    <script src="browser-phone.min.js"></script>
+    
+    <script>
+        // Mount the phone - no phoneUrl needed
+        var phone = BrowserPhone.mount({
+            // phoneUrl is optional - embedded UI is auto-detected
+            floating: true,
+            config: {
+                Language: 'vi',
+                wssServer: 'your-pbx.com',
+                WebSocketPort: 4443,
+                ServerPath: '/ws',
+                SipUsername: '1234',
+                SipPassword: 'password'
+            }
+        });
+
+        // Use the API as normal
+        phone.makeCall('1001');
+    </script>
+</body>
+</html>
+```
+
+### Key Features
+
+✅ **Single File** - No external assets needed  
+✅ **Zero Configuration** - Just load and mount  
+✅ **Lightweight** - ~300 KB gzipped  
+✅ **Complete** - Includes all UI, CSS, JavaScript, icons, language packs  
+✅ **Fallback Support** - Can override phoneUrl if needed  
+
+### File Size Breakdown
+
+| Component | Size |
+|-----------|------|
+| Minified JS | 1.2 MB |
+| Gzipped | ~300 KB |
+| Includes | HTML + CSS + JS + SVG icon + 14 languages |
+
+### Supported Languages in Embedded UI
+
+- English (en)
+- Vietnamese (vi)
+- German (de)
+- Spanish (es)
+- French (fr)
+- Hebrew (he)
+- Japanese (ja)
+- Dutch (nl)
+- Polish (pl)
+- Portuguese Brazil (pt-br)
+- Russian (ru)
+- Turkish (tr)
+- Simplified Chinese (zh-hans)
+- Chinese Traditional (zh)
+
+### Building Embedded UI
+
+If you modify the Phone UI and want to rebuild the distribution:
+
+```bash
+# Install dependencies
+npm install
+
+# Build embedded UI from source
+npm run build:embedded
+
+# Concatenate with library code
+npm run build:combined
+
+# Minify for production
+npm run build:min
+
+# Or in one command
+npm run build:release
+```
+
+### Fallback to External URL
+
+If you prefer to use an external Phone URL instead of embedded:
+
+```javascript
+BrowserPhone.mount({
+    phoneUrl: 'http://your-server.com/phone/index.html',
+    floating: true,
+    config: { /* ... */ }
+});
+```
+
+The library will automatically use the external URL if provided.
+
+---
+
 ## API Reference
 
 ### Main Export
@@ -86,8 +205,9 @@ Mount the Browser Phone application in floating widget or inline mode.
 
 ```javascript
 BrowserPhone.mount({
-  // Phone application URL (required)
-  phoneUrl: 'index.html',          // Default: 'index.html'
+  // Phone application URL (optional when using embedded UI)
+  phoneUrl: 'index.html',          // Default: auto-detect embedded UI
+
 
   // Configuration object passed to phone app
   config: {
