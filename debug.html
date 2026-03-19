@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Embedded UI Debug</title>
+    <style>
+        body { font-family: monospace; padding: 20px; }
+        #console { background: #222; color: #0f0; padding: 15px; overflow-y: auto; max-height: 400px; }
+        button { padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🐛 Embedded UI Debug Console</h1>
+    
+    <p>
+        <button onclick="location.reload()">Reload</button>
+        <button onclick="document.getElementById('console').textContent = ''">Clear</button>
+        <button onclick="testMount()">Test Mount</button>
+    </p>
+    
+    <div id="console">Loading...</div>
+    
+    <!-- Embedded UI -->
+    <script src="lib/browser-phone.min.js"></script>
+    
+    <script>
+        var logs = [];
+        
+        // Capture console
+        var origLog = console.log;
+        var origError = console.error;
+        var origWarn = console.warn;
+        
+        console.log = function() {
+            var msg = Array.from(arguments).join(' ');
+            logs.push('✓ ' + msg);
+            updateConsole();
+            return origLog.apply(console, arguments);
+        };
+        
+        console.error = function() {
+            var msg = Array.from(arguments).join(' ');
+            logs.push('✗ ' + msg);
+            updateConsole();
+            return origError.apply(console, arguments);
+        };
+        
+        console.warn = function() {
+            var msg = Array.from(arguments).join(' ');
+            logs.push('⚠ ' + msg);
+            updateConsole();
+            return origWarn.apply(console, arguments);
+        };
+        
+        function updateConsole() {
+            document.getElementById('console').innerHTML = logs.join('\n');
+            var el = document.getElementById('console');
+            el.scrollTop = el.scrollHeight;
+        }
+        
+        console.log('='.repeat(60));
+        console.log('Embedded UI Debug');
+        console.log('='.repeat(60));
+        
+        console.log('BrowserPhone available:', typeof BrowserPhone);
+        console.log('BrowserPhone.mount available:', typeof BrowserPhone.mount);
+        console.log('EMBEDDED_PHONE_UI_DATA_URI available:', typeof window.__BrowserPhoneEmbeddedUI);
+        
+        function testMount() {
+            console.log('\n' + '='.repeat(60));
+            console.log('TEST: Attempting to mount phone widget');
+            console.log('='.repeat(60));
+            
+            try {
+                var widget = BrowserPhone.mount({
+                    floating: true,
+                    startCollapsed: true,
+                    config: {
+                        Language: 'en'
+                    }
+                });
+                
+                console.log('✓ Mount returned:', typeof widget);
+                
+                if (widget) {
+                    console.log('✓ Widget properties:', Object.keys(widget).join(', '));
+                }
+                
+            } catch (e) {
+                console.error('MOUNT FAILED:', e.message);
+                console.error('Stack:', e.stack);
+            }
+        }
+        
+        // Auto-test on load
+        setTimeout(function() {
+            console.log('\nAuto-testing mount in 1 second...');
+            testMount();
+        }, 1000);
+    </script>
+</body>
+</html>
