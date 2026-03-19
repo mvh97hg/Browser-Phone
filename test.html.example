@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>Browser Phone - Embedded UI Test</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="">
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                max-width: 1000px;
+                margin: 0 auto;
+                padding: 20px;
+            }
+            .section {
+                margin: 20px 0;
+                padding: 20px;
+                border: 1px solid #ccc;
+                border-radius: 8px;
+            }
+            button {
+                padding: 10px 20px;
+                margin: 5px;
+                cursor: pointer;
+                background: #007bff;
+                color: white;
+                border: none;
+                border-radius: 4px;
+            }
+            button:hover {
+                background: #0056b3;
+            }
+            #status {
+                background: #f0f0f0;
+                padding: 15px;
+                border-radius: 4px;
+                color: #333;
+            }
+            .warning {
+                background: #ffebee;
+                border: 1px solid #ef5350;
+                color: #c62828;
+                padding: 15px;
+                border-radius: 4px;
+                margin-bottom: 20px;
+            }
+            .info {
+                background: #e3f2fd;
+                border: 1px solid #2196f3;
+                color: #1565c0;
+                padding: 15px;
+                border-radius: 4px;
+                margin-bottom: 20px;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Browser Phone - Embedded UI Test</h1>
+        
+        <div class="info">
+            <strong>ℹ️ Setup Required:</strong>
+            <ol>
+                <li>Copy this file: <code>cp test.html.example test.html</code></li>
+                <li>Edit <code>test.html</code> and add your SIP credentials</li>
+                <li>Run a local web server: <code>python -m http.server 8080</code></li>
+                <li>Open: <code>http://localhost:8080/test.html</code></li>
+            </ol>
+        </div>
+
+        <div class="warning">
+            ⚠️ <strong>Security Warning:</strong> Do NOT commit test.html with real credentials to git. 
+            Use this template (test.html.example) for version control.
+        </div>
+
+        <p>Use the buttons below to test the makeCall functionality:</p>
+
+        <div class="section">
+            <h2>Audio Calls</h2>
+            <button onclick="testAudioCall('1001')">Call 1001</button>
+            <button onclick="testAudioCall('1002')">Call 1002</button>
+            <button onclick="testAudioCall('5551234567')">Call External</button>
+        </div>
+
+        <div class="section">
+            <h2>Video Calls</h2>
+            <button onclick="testVideoCall('1001')">Video Call 1001</button>
+            <button onclick="testVideoCall('1002')">Video Call 1002</button>
+        </div>
+
+        <div class="section">
+            <h2>Custom SIP Headers</h2>
+            <button onclick="testCallWithHeader('1001')">Call with Headers</button>
+        </div>
+
+        <div class="section">
+            <h2>Phone Status</h2>
+            <div id="status">
+                ⏳ Loading phone widget... Check browser console for errors.
+            </div>
+        </div>
+
+        <!-- Embedded UI - No external files needed! -->
+        <script src="lib/browser-phone.min.js"></script>
+        
+        <script>
+            // ========================================
+            // CONFIGURATION - EDIT THESE VALUES
+            // ========================================
+            var SIP_CONFIG = {
+                Language: 'vi',                    // Change to: en, de, es, fr, etc.
+                wssServer: 'your-pbx-domain.com', // CHANGE THIS!
+                WebSocketPort: 4443,               // Usually 4443 for WSS
+                ServerPath: '/ws',                 // Check your PBX config
+                SipUsername: 'your-extension',     // CHANGE THIS!
+                SipPassword: 'your-password'       // CHANGE THIS!
+            };
+
+            // ========================================
+            // Mount Phone Widget
+            // ========================================
+            
+            var widget = null;
+            
+            try {
+                widget = BrowserPhone.mount({
+                    // phoneUrl not needed - UI is embedded in browser-phone.min.js!
+                    floating: true,
+                    startCollapsed: true,
+                    expandOnIncomingCall: true,
+                    config: SIP_CONFIG,
+                    
+                    onStatusChange: function(status) {
+                        console.log('✓ Status changed:', status);
+                        var text = status && status.registered ? '🟢 Online' : '🔴 Offline';
+                        updateStatus('Registration: ' + text);
+                    },
+                    
+                    onCallEvent: function(event) {
+                        console.log('✓ Call event:', event);
+                        updateStatus('Call event: ' + event.phase);
+                    },
+                    
+                    onError: function(error) {
+                        console.error('✗ Phone error:', error);
+                        updateStatus('Error: ' + (error.message || error));
+                    }
+                });
+                
+                console.log('✓ Phone widget mounted successfully');
+                updateStatus('Phone widget ready. Configure credentials above.');
+                
+            } catch (e) {
+                console.error('✗ Failed to mount phone widget:', e);
+                updateStatus('ERROR: ' + e.message);
+            }
+
+            // ========================================
+            // Global Reference
+            // ========================================
+            var phone = BrowserPhone;
+
+            // ========================================
+            // Test Functions
+            // ========================================
+            
+            function testAudioCall(number) {
+                if (!widget) {
+                    updateStatus('✗ Phone widget not initialized');
+                    return;
+                }
+                
+                console.log('📞 Calling audio:', number);
+                var result = widget.makeCall(number, ['X-Agent: test-page']);
+                
+                if (result) {
+                    updateStatus('📞 Initiating audio call to: ' + number);
+                } else {
+                    updateStatus('✗ Failed to initiate call');
+                }
+            }
+
+            function testVideoCall(number) {
+                if (!widget) {
+                    updateStatus('✗ Phone widget not initialized');
+                    return;
+                }
+                
+                console.log('🎥 Calling video:', number);
+                var result = phone.makeCall(number, {
+                    callType: 'video',
+                    extraHeaders: ['X-Agent: test-page-video']
+                });
+                
+                if (result) {
+                    updateStatus('🎥 Initiating video call to: ' + number);
+                } else {
+                    updateStatus('✗ Failed to initiate video call');
+                }
+            }
+
+            function testCallWithHeader(number) {
+                if (!widget) {
+                    updateStatus('✗ Phone widget not initialized');
+                    return;
+                }
+                
+                console.log('📞 Calling with headers:', number);
+                var result = phone.makeCall(number, [
+                    'X-Ticket-ID: TEST-12345',
+                    'X-Agent: test-page',
+                    'X-Priority: high'
+                ]);
+                
+                if (result) {
+                    updateStatus('📞 Initiating call with custom headers to: ' + number);
+                } else {
+                    updateStatus('✗ Failed to initiate call');
+                }
+            }
+
+            // ========================================
+            // Utilities
+            // ========================================
+            
+            function updateStatus(message) {
+                var timestamp = new Date().toLocaleTimeString();
+                document.getElementById('status').textContent = message + ' [' + timestamp + ']';
+                console.log(message);
+            }
+
+            // Initial status
+            console.log('='.repeat(60));
+            console.log('Browser Phone - Embedded UI Test');
+            console.log('='.repeat(60));
+            console.log('Configuration:', SIP_CONFIG);
+            console.log('Phone library loaded:', typeof BrowserPhone !== 'undefined');
+            console.log('='.repeat(60));
+        </script>
+    </body>
+</html>

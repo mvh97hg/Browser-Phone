@@ -20,6 +20,10 @@ lib/browser-phone.combined.js
 lib/browser-phone.min.js
 lib/browser-phone.min.js.map
 
+# Test files with credentials/config (user-specific)
+test.html
+test-*.html
+
 */.DS_Store
 *.DS_Store
 .DS_Store
