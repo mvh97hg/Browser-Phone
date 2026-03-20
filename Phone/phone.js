@@ -60,7 +60,7 @@ welcomeScreen += "</div>";
  * More specific language must be first. ie: "zh-hans" should be before "zh".
  * "en.json" is always loaded by default
  */
-let loadAlternateLang = (getDbItem("loadAlternateLang", "0") == "1"); // Enables searching and loading for the additional language packs other thAan /en.json
+let loadAlternateLang = (getDbItem("loadAlternateLang", "1") == "1"); // Enables searching and loading for additional language packs other than /en.json
 const availableLang = ["vi", "he", "fr", "ja", "zh-hans", "zh", "ru", "tr", "nl", "es", "de", "pl", "pt-br"]; // Defines the language packs (.json) available in /lang/ folder
 
 /**
@@ -165,7 +165,7 @@ let DidLength = parseInt(getDbItem("DidLength", 6));                 // DID leng
 let MaxDidLength = parseInt(getDbItem("MaxDidLength", 16));          // Maximum length of any DID number including international dialled numbers.
 let DisplayDateFormat = getDbItem("DateFormat", "YYYY-MM-DD");       // The display format for all dates. https://momentjs.com/docs/#/displaying/
 let DisplayTimeFormat = getDbItem("TimeFormat", "h:mm:ss A");        // The display format for all times. https://momentjs.com/docs/#/displaying/
-let Language = getDbItem("Language", "en");                        // Overrides the language selector or "automatic". Must be one of availableLang[]. If not defaults to en.
+let Language = getDbItem("Language", "auto");                      // Overrides the language selector or "auto". Must be one of availableLang[].
 
 // Buddy Sort and Filter
 let BuddySortBy = getDbItem("BuddySortBy", "activity");                      // Sorting for Buddy List display (type|extension|alphabetical|activity)
@@ -232,6 +232,12 @@ let SpeakerDevices = [];
 let Lines = [];
 let lang = {}
 let audioBlobs = {}
+let embeddedMediaMap = (typeof window !== 'undefined' && window.__BrowserPhoneEmbeddedMedia && typeof window.__BrowserPhoneEmbeddedMedia === 'object')
+    ? window.__BrowserPhoneEmbeddedMedia
+    : null;
+let audioAutoplayUnlocked = false;
+let audioUnlockAttached = false;
+let queuedAudioPlaybacks = [];
 let newLineNumber = 1;
 let telNumericRegEx = /[^\d\*\#\+]/g
 let telAlphanumericRegEx = /[^\da-zA-Z\*\#\+\-\_\.\!\~\'\(\)]/g
@@ -259,12 +265,72 @@ function getDbItem(itemIndex, defaultValue){
     if(localDB.getItem(itemIndex) != null) return localDB.getItem(itemIndex);
     return defaultValue;
 }
+function IsAutoplayBlockedError(err){
+    if(!err) return false;
+    var name = String(err.name || "");
+    var msg = String(err.message || "").toLowerCase();
+    return name == "NotAllowedError" || msg.indexOf("didn't interact") > -1 || msg.indexOf("interact with the document first") > -1;
+}
+function FlushQueuedAudioPlayback(){
+    if(!queuedAudioPlaybacks.length) return;
+    var queueCopy = queuedAudioPlaybacks.slice(0);
+    queuedAudioPlaybacks = [];
+    for(var i=0; i<queueCopy.length; i++){
+        try {
+            queueCopy[i]();
+        } catch(e){
+            console.warn("Queued audio replay failed", e);
+        }
+    }
+}
+function MarkAudioInteractionAndUnlock(){
+    audioAutoplayUnlocked = true;
+    FlushQueuedAudioPlayback();
+}
+function EnsureAudioUnlockListeners(){
+    if(audioUnlockAttached) return;
+    audioUnlockAttached = true;
+    var unlockEvents = ["pointerdown", "touchstart", "mousedown", "keydown"];
+    for(var i=0; i<unlockEvents.length; i++){
+        document.addEventListener(unlockEvents[i], MarkAudioInteractionAndUnlock, { passive: true });
+    }
+}
+function PlayMediaElementSafely(mediaElement, label){
+    if(!mediaElement || typeof mediaElement.play !== "function") return;
+    var playPromise = null;
+    try {
+        playPromise = mediaElement.play();
+    } catch(err){
+        if(IsAutoplayBlockedError(err)){
+            EnsureAudioUnlockListeners();
+            queuedAudioPlaybacks.push(function(){ PlayMediaElementSafely(mediaElement, label); });
+            console.warn("Audio blocked until user interacts:", label || "media");
+            return;
+        }
+        console.warn("Unable to play media element:", label || "media", err);
+        return;
+    }
+    if(playPromise && typeof playPromise.then === "function"){
+        playPromise.then(function(){
+            audioAutoplayUnlocked = true;
+        }).catch(function(err){
+            if(IsAutoplayBlockedError(err)){
+                EnsureAudioUnlockListeners();
+                queuedAudioPlaybacks.push(function(){ PlayMediaElementSafely(mediaElement, label); });
+                console.warn("Audio blocked until user interacts:", label || "media");
+                return;
+            }
+            console.warn("Unable to play media element:", label || "media", err);
+        });
+    }
+}
 window.addEventListener("unhandledrejection", function(event){
     try {
         var reason = String((event && event.reason) ? event.reason : "");
         if(reason.indexOf('FN_NOT_FOUND: "siteFrame.closeSiteFrame"') > -1 ||
            reason.indexOf('FN_NOT_FOUND: "cardFrame.closeCardFrame"') > -1 ||
-           reason.indexOf('FN_NOT_FOUND: "passkey.closePasskeyConditionalList"') > -1){
+           reason.indexOf('FN_NOT_FOUND: "passkey.closePasskeyConditionalList"') > -1 ||
+           reason.indexOf("isAutoSaveDisabled") > -1){
             event.preventDefault();
         }
     } catch(e){}
@@ -489,6 +555,26 @@ function GetAlternateLanguage(){
         }
     }
     return "";
+}
+function ResolveLanguageFromPacks(baseLang, allPacks){
+    var resolved = Object.assign({}, baseLang || {});
+    var userLang = GetAlternateLanguage();
+    var forceAlternateLang = (String(Language || "").toLowerCase() != "" && String(Language || "").toLowerCase() != "auto" && String(Language || "").toLowerCase() != "en");
+
+    if((loadAlternateLang == true || forceAlternateLang == true) && userLang != ""){
+        if(allPacks && allPacks[userLang]){
+            if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(allPacks[userLang]);
+            resolved = Object.assign({}, baseLang, allPacks[userLang]);
+        }
+        else {
+            console.warn("Alternate language pack not embedded:", userLang);
+        }
+    }
+    else {
+        if(userLang == "") console.log("No Alternate Language Found.");
+    }
+
+    return resolved;
 }
 function getFilter(filter, keyword){
     if(filter.indexOf(",", filter.indexOf(keyword +": ") + keyword.length + 2) != -1){
@@ -1081,26 +1167,38 @@ $(document).ready(function () {
 
     // Load Language File
     // ==================
-    $.getJSON(hostingPrefix + "lang/en.json", function(data){
-        lang = data;
+    var embeddedLangPacks = (typeof window !== "undefined" && window.__BrowserPhoneLangPacks && typeof window.__BrowserPhoneLangPacks === "object")
+        ? window.__BrowserPhoneLangPacks
+        : null;
+
+    if(embeddedLangPacks && embeddedLangPacks.en){
+        console.log("Using embedded language packs");
+        lang = ResolveLanguageFromPacks(embeddedLangPacks.en, embeddedLangPacks);
         if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(lang);
-        var userLang = GetAlternateLanguage();
-        var forceAlternateLang = (String(Language || "").toLowerCase() != "" && String(Language || "").toLowerCase() != "auto" && String(Language || "").toLowerCase() != "en");
-        if((loadAlternateLang == true || forceAlternateLang == true) && userLang != ""){
-            console.log("Loading Alternate Language Pack: ", userLang);
-            $.getJSON(hostingPrefix +"lang/"+ userLang +".json", function (alt_data){
-                if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(alt_data);
-                lang = Object.assign({}, data, alt_data);
-            }).always(function() {
-                console.log("Alternate Language Pack loaded: ", lang);
+        InitUi();
+    }
+    else {
+        $.getJSON(hostingPrefix + "lang/en.json", function(data){
+            lang = data;
+            if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(lang);
+            var userLang = GetAlternateLanguage();
+            var forceAlternateLang = (String(Language || "").toLowerCase() != "" && String(Language || "").toLowerCase() != "auto" && String(Language || "").toLowerCase() != "en");
+            if((loadAlternateLang == true || forceAlternateLang == true) && userLang != ""){
+                console.log("Loading Alternate Language Pack: ", userLang);
+                $.getJSON(hostingPrefix +"lang/"+ userLang +".json", function (alt_data){
+                    if(typeof web_hook_on_language_pack_loaded !== 'undefined') web_hook_on_language_pack_loaded(alt_data);
+                    lang = Object.assign({}, data, alt_data);
+                }).always(function() {
+                    console.log("Alternate Language Pack loaded: ", lang);
+                    InitUi();
+                });
+            }
+            else {
+                if(userLang == "") console.log("No Alternate Language Found.");
                 InitUi();
-            });
-        }
-        else {
-            if(userLang == "") console.log("No Alternate Language Found.");
-            InitUi();
-        }
-    });
+            }
+        });
+    }
 });
 if(window.matchMedia){
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e){
@@ -1824,6 +1922,8 @@ function InitUi(){
     // Custom Web hook
     if(typeof web_hook_on_before_init !== 'undefined') web_hook_on_before_init(phoneOptions);
 
+    EnsureAudioUnlockListeners();
+
     ApplyThemeColor()
 
     var phone = $("#Phone");
@@ -2325,22 +2425,33 @@ function ApplyThemeColor(){
     $("#colorSchemeModeSheet").text(wallpaperStyle);
 }
 
+function ResolveEmbeddedMediaUrl(fileName, fallbackUrl){
+    if(embeddedMediaMap && embeddedMediaMap[fileName]){
+        return embeddedMediaMap[fileName];
+    }
+    return fallbackUrl;
+}
+
 function PreloadAudioFiles(){
-    audioBlobs.Alert = { file : "Alert.mp3", url : hostingPrefix +"media/Alert.mp3" }
-    audioBlobs.Ringtone = { file : "Ringtone_1.mp3", url : hostingPrefix +"media/Ringtone_1.mp3" }
-    audioBlobs.speech_orig = { file : "speech_orig.mp3", url : hostingPrefix +"media/speech_orig.mp3" }
-    audioBlobs.Busy_UK = { file : "Tone_Busy-UK.mp3", url : hostingPrefix +"media/Tone_Busy-UK.mp3" }
-    audioBlobs.Busy_US = { file : "Tone_Busy-US.mp3", url : hostingPrefix +"media/Tone_Busy-US.mp3" }
-    audioBlobs.CallWaiting = { file : "Tone_CallWaiting.mp3", url : hostingPrefix +"media/Tone_CallWaiting.mp3" }
-    audioBlobs.Congestion_UK = { file : "Tone_Congestion-UK.mp3", url : hostingPrefix +"media/Tone_Congestion-UK.mp3" }
-    audioBlobs.Congestion_US = { file : "Tone_Congestion-US.mp3", url : hostingPrefix +"media/Tone_Congestion-US.mp3" }
-    audioBlobs.EarlyMedia_Australia = { file : "Tone_EarlyMedia-Australia.mp3", url : hostingPrefix +"media/Tone_EarlyMedia-Australia.mp3" }
-    audioBlobs.EarlyMedia_European = { file : "Tone_EarlyMedia-European.mp3", url : hostingPrefix +"media/Tone_EarlyMedia-European.mp3" }
-    audioBlobs.EarlyMedia_Japan = { file : "Tone_EarlyMedia-Japan.mp3", url : hostingPrefix +"media/Tone_EarlyMedia-Japan.mp3" }
-    audioBlobs.EarlyMedia_UK = { file : "Tone_EarlyMedia-UK.mp3", url : hostingPrefix +"media/Tone_EarlyMedia-UK.mp3" }
-    audioBlobs.EarlyMedia_US = { file : "Tone_EarlyMedia-US.mp3", url : hostingPrefix +"media/Tone_EarlyMedia-US.mp3" }
+    audioBlobs.Alert = { file : "Alert.mp3", url : ResolveEmbeddedMediaUrl("Alert.mp3", hostingPrefix +"media/Alert.mp3") }
+    audioBlobs.Ringtone = { file : "Ringtone_1.mp3", url : ResolveEmbeddedMediaUrl("Ringtone_1.mp3", hostingPrefix +"media/Ringtone_1.mp3") }
+    audioBlobs.speech_orig = { file : "speech_orig.mp3", url : ResolveEmbeddedMediaUrl("speech_orig.mp3", hostingPrefix +"media/speech_orig.mp3") }
+    audioBlobs.Busy_US = { file : "Tone_Busy-US.mp3", url : ResolveEmbeddedMediaUrl("Tone_Busy-US.mp3", hostingPrefix +"media/Tone_Busy-US.mp3") }
+    audioBlobs.Busy_UK = { file : "Tone_Busy-UK.mp3", url : ResolveEmbeddedMediaUrl("Tone_Busy-US.mp3", hostingPrefix +"media/Tone_Busy-US.mp3") }
+    audioBlobs.CallWaiting = { file : "Tone_CallWaiting.mp3", url : ResolveEmbeddedMediaUrl("Tone_CallWaiting.mp3", hostingPrefix +"media/Tone_CallWaiting.mp3") }
+    audioBlobs.Congestion_US = { file : "Tone_Congestion-US.mp3", url : ResolveEmbeddedMediaUrl("Tone_Congestion-US.mp3", hostingPrefix +"media/Tone_Congestion-US.mp3") }
+    audioBlobs.Congestion_UK = { file : "Tone_Congestion-UK.mp3", url : ResolveEmbeddedMediaUrl("Tone_Congestion-US.mp3", hostingPrefix +"media/Tone_Congestion-US.mp3") }
+    audioBlobs.EarlyMedia_US = { file : "Tone_EarlyMedia-US.mp3", url : ResolveEmbeddedMediaUrl("Tone_EarlyMedia-US.mp3", hostingPrefix +"media/Tone_EarlyMedia-US.mp3") }
+    audioBlobs.EarlyMedia_Australia = { file : "Tone_EarlyMedia-Australia.mp3", url : ResolveEmbeddedMediaUrl("Tone_EarlyMedia-US.mp3", hostingPrefix +"media/Tone_EarlyMedia-US.mp3") }
+    audioBlobs.EarlyMedia_European = { file : "Tone_EarlyMedia-European.mp3", url : ResolveEmbeddedMediaUrl("Tone_EarlyMedia-US.mp3", hostingPrefix +"media/Tone_EarlyMedia-US.mp3") }
+    audioBlobs.EarlyMedia_Japan = { file : "Tone_EarlyMedia-Japan.mp3", url : ResolveEmbeddedMediaUrl("Tone_EarlyMedia-US.mp3", hostingPrefix +"media/Tone_EarlyMedia-US.mp3") }
+    audioBlobs.EarlyMedia_UK = { file : "Tone_EarlyMedia-UK.mp3", url : ResolveEmbeddedMediaUrl("Tone_EarlyMedia-US.mp3", hostingPrefix +"media/Tone_EarlyMedia-US.mp3") }
     
     $.each(audioBlobs, function (i, item) {
+        if(item.url && item.url.indexOf("data:") === 0){
+            item.blob = item.url;
+            return;
+        }
         var oReq = new XMLHttpRequest();
         oReq.open("GET", item.url, true);
         oReq.responseType = "blob";
@@ -3165,7 +3276,6 @@ function ReceiveCall(session) {
     if(EnableRingtone == true){
         if(CurrentCalls >= 1){
             // Play Alert
-            console.log("Audio:", audioBlobs.CallWaiting.url);
             var ringer = new Audio(audioBlobs.CallWaiting.blob);
             ringer.preload = "auto";
             ringer.loop = false;
@@ -3178,16 +3288,11 @@ function ReceiveCall(session) {
                     });
                 }
                 // If there has been no interaction with the page at all... this page will not work
-                ringer.play().then(function(){
-                    // Audio Is Playing
-                }).catch(function(e){
-                    console.warn("Unable to play audio file.", e);
-                }); 
+                PlayMediaElementSafely(ringer, "call-waiting-ringer");
             }
             lineObj.SipSession.data.ringerObj = ringer;
         } else {
             // Play Ring Tone
-            console.log("Audio:", audioBlobs.Ringtone.url);
             var ringer = new Audio(audioBlobs.Ringtone.blob);
             ringer.preload = "auto";
             ringer.loop = true;
@@ -3200,11 +3305,7 @@ function ReceiveCall(session) {
                     });
                 }
                 // If there has been no interaction with the page at all... this page will not work
-                ringer.play().then(function(){
-                    // Audio Is Playing
-                }).catch(function(e){
-                    console.warn("Unable to play audio file.", e);
-                }); 
+                PlayMediaElementSafely(ringer, "incoming-ringer");
             }
             lineObj.SipSession.data.ringerObj = ringer;
         }
@@ -3644,7 +3745,6 @@ function onInviteProgress(lineObj, response){
         if(UserLocale().indexOf("jp") > -1) soundFile = audioBlobs.EarlyMedia_Japan;
 
         // Play Early Media
-        console.log("Audio:", soundFile.url);
         if(lineObj.SipSession.data.earlyMedia){
             // There is already early media playing
             // onProgress can be called multiple times
@@ -3663,11 +3763,7 @@ function onInviteProgress(lineObj, response){
                         console.warn("Failed not apply setSinkId.", e);
                     });
                 }
-                earlyMedia.play().then(function(){
-                    // Audio Is Playing
-                }).catch(function(e){
-                    console.warn("Unable to play audio file.", e);
-                }); 
+                PlayMediaElementSafely(earlyMedia, "early-media");
             }
             lineObj.SipSession.data.earlyMedia = earlyMedia;
         }
@@ -5701,7 +5797,6 @@ function ActivateStream(buddyObj, message){
             }
         }
         // Play Alert
-        console.log("Audio:", audioBlobs.Alert.url);
         var ringer = new Audio(audioBlobs.Alert.blob);
         ringer.preload = "auto";
         ringer.loop = false;
@@ -5714,11 +5809,7 @@ function ActivateStream(buddyObj, message){
                 });
             }
             // If there has been no interaction with the page at all... this page will not work
-            ringer.play().then(function(){
-                // Audio Is Playing
-            }).catch(function(e){
-                console.warn("Unable to play audio file.", e);
-            });
+            PlayMediaElementSafely(ringer, "chat-alert");
         }
         // message.data.ringerObj = ringer;
     } else {
@@ -6832,11 +6923,7 @@ function PlayAudioCallRecording(obj, cdrId, uID){
             // Play
             audioObj.src = window.URL.createObjectURL(event.target.result.mediaBlob);
             audioObj.oncanplaythrough = function(){
-                audioObj.play().then(function(){
-                    console.log("Playback started");
-                }).catch(function(e){
-                    console.error("Error playing back file: ", e);
-                });
+                PlayMediaElementSafely(audioObj, "recording-audio");
             }
         }
     }
@@ -6887,11 +6974,7 @@ function PlayVideoCallRecording(obj, cdrId, uID, buddy){
                 try{
                     videoObj.scrollIntoViewIfNeeded(false);
                 } catch(e){}
-                videoObj.play().then(function(){
-                    console.log("Playback started");
-                }).catch(function(e){
-                    console.error("Error playing back file: ", e);
-                });
+                PlayMediaElementSafely(videoObj, "recording-video");
 
                 // Create a Post Image after a second
                 if(buddy){
@@ -10367,7 +10450,6 @@ function UpdateBuddyList(){
             $("#myContacts").append(BuildMobileEmptyState("fa-address-book", GetUiText("mobile_no_contacts", "No contacts", null)));
             SetMobilePaneEmptyState("#myContacts", true);
         } else {
-            console.warn("You have no buddies, will show the Dial Screen rather");
             if(UiCustomDialButton == true){
                 if(typeof web_hook_dial_out !== 'undefined') {
                     web_hook_dial_out(null);
@@ -12586,7 +12668,6 @@ function ShowMyProfile(){
             window.SettingsOutputStreamMeter = null;
     
             // Load Sample
-            console.log("Audio:", audioBlobs.speech_orig.url);
             var audioObj = new Audio(audioBlobs.speech_orig.blob);
             audioObj.preload = "auto";
             audioObj.onplay = function(){
@@ -12621,11 +12702,7 @@ function ShowMyProfile(){
                     });
                 }
                 // Play
-                audioObj.play().then(function(){
-                    // Audio Is Playing
-                }).catch(function(e){
-                    console.warn("Unable to play audio file", e);
-                });
+                PlayMediaElementSafely(audioObj, "settings-speaker-preview");
                 console.log("Playing sample audio file... ");
             }
     
@@ -12659,7 +12736,6 @@ function ShowMyProfile(){
             window.SettingsRingerStreamMeter = null;
     
             // Load Sample
-            console.log("Audio:", audioBlobs.Ringtone.url);
             var audioObj = new Audio(audioBlobs.Ringtone.blob);
             audioObj.preload = "auto";
             audioObj.onplay = function(){
@@ -12694,11 +12770,7 @@ function ShowMyProfile(){
                     });
                 }
                 // Play
-                audioObj.play().then(function(){
-                    // Audio Is Playing
-                }).catch(function(e){
-                    console.warn("Unable to play audio file", e);
-                });
+                PlayMediaElementSafely(audioObj, "settings-ringer-preview");
                 console.log("Playing sample audio file... ");
             }
     
